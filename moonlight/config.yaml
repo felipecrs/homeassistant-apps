@@ -1,0 +1,25 @@
+name: Moonlight Web
+# Upstream version and our own revision. Bump it on every change to this app.
+version: "3.0.2.1"
+slug: moonlight
+description: Stream a PC running Sunshine to your browser, from the Home Assistant panel
+url: https://github.com/felipecrs/homeassistant-apps/tree/main/moonlight
+arch:
+  - amd64
+  - aarch64
+# The stream goes to the browser over WebRTC (UDP). On the host network its
+# addresses and ports need no translation, so a port forward on the router is
+# all it takes to stream from outside, like go2rtc.
+host_network: true
+# Reads the panel's address (ingress_entry) from the Supervisor at startup.
+hassio_api: true
+ingress: true
+ingress_port: 40080
+panel_icon: mdi:remote-desktop
+watchdog: tcp://[HOST]:40080
+options:
+  env_vars: []
+schema:
+  env_vars:
+    - name: match(^[A-Za-z_][A-Za-z0-9_]*$)
+      value: str?

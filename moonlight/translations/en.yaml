@@ -1,0 +1,9 @@
+configuration:
+  env_vars:
+    name: Environment variables
+    description: Extra environment variables for Moonlight Web, like WEBRTC_PORT_RANGE, WEBRTC_ICE_SERVER_0_URL or LOG_LEVEL.
+    fields:
+      name:
+        name: Name
+      value:
+        name: Value
