@@ -43,7 +43,16 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	@outside not remote_ip 172.30.32.2
 	respond @outside 403
 	rewrite * {$PATH_PREFIX}{uri}
-	reverse_proxy 127.0.0.1:40081
+	reverse_proxy 127.0.0.1:40081 {
+		# Home Assistant compresses streamed JSON on its way to the browser, which
+		# holds back each NDJSON line (the pairing PIN) until the stream ends. It
+		# leaves text/event-stream alone, and the panel reads the body as a raw
+		# stream whatever its type, so relabel it.
+		# TODO: remove once Home Assistant stops compressing application/x-ndjson
+		# too, as https://github.com/home-assistant/core/pull/160704 did for
+		# text/event-stream.
+		header_down Content-Type application/x-ndjson text/event-stream
+	}
 }
 EOF
 
