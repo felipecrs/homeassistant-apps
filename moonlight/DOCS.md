@@ -16,8 +16,19 @@ app or game, with sound, keyboard, mouse and gamepads.
 1. Install Sunshine on the PC and open its web UI (`https://localhost:47990`
    on the PC) to set its user name and password.
 2. Open the Moonlight Web panel, add the PC by its IP address, and click it.
+   If you changed Sunshine's `port`, enter it as the PC's port.
 3. Type the PIN it shows into Sunshine's web UI, on the PIN page.
 4. Launch Desktop, or any app Sunshine lists.
+
+On a Windows PC where WSL runs with `networkingMode=mirrored`, Windows reserves
+WSL's Linux ephemeral ports (`cat /proc/sys/net/ipv4/ip_local_port_range` in
+WSL, often 44620 to 48715) without listing them anywhere
+([microsoft/WSL#40169](https://github.com/microsoft/WSL/issues/40169)).
+Sunshine's default ports (47984 to 48010) fall in that range, so it restarts
+every few seconds with `Couldn't bind RTSP server to port [48010], An attempt
+was made to access a socket in a way forbidden by its access permissions`. Set
+`port = 42000` in Sunshine's `config\sunshine.conf` to move all its ports
+(41995 to 42021) out of the range.
 
 ## Streaming from outside your home
 
