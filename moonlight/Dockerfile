@@ -54,8 +54,9 @@ set -euo pipefail
 # Export the "env_vars" option as environment variables.
 eval "$(jq -r '.env_vars[] | "export \(.name)=\(.value // "" | @sh)"' /data/options.json)"
 
-# The panel's address stays the same across restarts.
-PATH_PREFIX="$(curl -fsS -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/apps/self/info | jq -er .data.ingress_entry)"
+# The panel's address stays the same across restarts. Supervisor 2026.12.0
+# answers 404 on /apps/self/info, so this uses the /addons route.
+PATH_PREFIX="$(curl -fsS -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/addons/self/info | jq -er .data.ingress_entry)"
 export PATH_PREFIX
 
 caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
