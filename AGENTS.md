@@ -32,10 +32,17 @@
    agnostic to optional plugins: no settings for them in the app, users add
    those through the environment variables option.
 5. **Web UIs use ingress** (Home Assistant handles auth): set `ingress_port`
-   to the app's own port, only trust `X-Ingress-Path` from `172.30.32.2`, and
-   keep host ports off by default (`ports: {5000/tcp: null}`). Test with a
-   Docker network on `172.30.32.0/23` and a client at `172.30.32.2`. When a
-   proxy is needed, use Caddy
+   to the app's own port and keep host ports off by default
+   (`ports: {5000/tcp: null}`). Home Assistant sends the panel's path as
+   `X-Forwarded-Prefix` (since 2026.12, next to the deprecated
+   `X-Ingress-Path`, gone in 2027.12), so an app that understands that header
+   (nginx and Caddy do, through `USE_X_SETTINGS` or `USE_X_FORWARDED_*`) needs
+   no code of its own: no `X-Ingress-Path` mapping. Apply the prefix per
+   request and reset it when a request arrives without one, or the app keeps
+   the panel's path for requests from every other hostname it is served on.
+   Test with a Docker network on `172.30.32.0/23` and a client at
+   `172.30.32.2`. When a proxy is
+   needed, use Caddy
    (`COPY --from=caddy:2@sha256:... /usr/bin/caddy`, never nginx) and always set
    `auto_https off` and `admin off`: no Let's Encrypt, no admin API.
 6. **Set `init` by what the image has.** Images without a real init system
