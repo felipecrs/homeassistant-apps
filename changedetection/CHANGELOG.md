@@ -1,3 +1,9 @@
+## 0.71.1-dev.20261206.1
+
+- Upgraded to upstream 0.71.1 (plus the commits since, up to 2026-12-06). It brings 10 security fixes, notifications queued to disk with retries and a "Where to send errors?" setting, groups that can set the fetch method, proxy, recheck time and notifications for their watches, and Browser Steps that can be moved up and down to reorder them.
+- Everyone is signed out once after this upgrade, because logins are now tied to the current password. Just log in again.
+- The viewport patch for browsers that open pages without one, such as Camoufox and CloakBrowser, still applies to this version; the build fails if upstream changes that code.
+
 ## 0.70.4-dev.20261120.9
 
 - Fixed fetches failing with `'NoneType' object is not subscriptable` for browsers that open pages without a viewport, such as the CloakBrowser and Camoufox plugins. The page loaded, then the screenshot step crashed. A viewport equal to the window size is now set when there is none. The build fails if a new upstream version changes that code, so the patch is reviewed instead of silently skipped.

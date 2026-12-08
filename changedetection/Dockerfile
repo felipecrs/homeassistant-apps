@@ -1,6 +1,6 @@
-# Upstream's dev build (0.70.4 + newer commits), pinned by digest so builds are
+# Upstream's dev build (0.71.1 + newer commits), pinned by digest so builds are
 # reproducible. To update: pick the new digest and bump `version` in config.yaml.
-FROM ghcr.io/dgtlmoon/changedetection.io:dev@sha256:49ee6e0500e24a8aa98578b682b1938b96487d1189ecb76f0f5f83df91518e7d
+FROM ghcr.io/dgtlmoon/changedetection.io:dev@sha256:7b333736733df6f597e3bbb2f8db6ac36f559276982b9294e568b49923d65245
 
 # The system libraries a Chromium-based browser needs, for plugins that bring
 # their own browser. They are the dependencies of Debian's chromium package
