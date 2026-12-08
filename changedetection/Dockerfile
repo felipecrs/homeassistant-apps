@@ -35,6 +35,31 @@ assert source.count(old) == 1, "upstream changed capture_full_page_async: review
 path.write_text(source.replace(old, new))
 PY
 
+# changedetection takes its cookie path from X-Forwarded-Prefix on every request
+# that carries one and never resets it, so a single visit through the Home
+# Assistant panel (Home Assistant sends the ingress path in that header) scopes
+# the login cookie to the panel path for every later response too. Signing in
+# from a name or port the app is served on directly then fails with "The CSRF
+# session token is missing". Apply the prefix per request, as the header does.
+# Remove this once upstream stops keeping the value from a previous request.
+RUN python - <<'PY'
+import pathlib
+path = pathlib.Path("/app/changedetectionio/flask_app.py")
+source = path.read_text()
+old = (
+    "        if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:\n"
+    "            app.config['REMEMBER_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']\n"
+    "            app.config['SESSION_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']\n"
+)
+new = old + (
+    "        else:\n"
+    "            app.config['REMEMBER_COOKIE_PATH'] = '/'\n"
+    "            app.config['SESSION_COOKIE_PATH'] = '/'\n"
+)
+assert source.count(old) == 1, "upstream changed before_request_handle_cookie_x_settings: review the cookie path patch"
+path.write_text(source.replace(old, new))
+PY
+
 # Export the "env_vars" option as environment variables, then hand over to
 # upstream's entrypoint. The datastore is the app's /config folder.
 COPY --chmod=755 <<'EOF' /run.sh

@@ -1,3 +1,7 @@
+## 0.71.1-dev.20261206.2
+
+- Fixed "Bad Request: The CSRF session token is missing" when signing in from the public hostname after the app had been opened from the Home Assistant panel. changedetection kept the panel's ingress path as its cookie path for every later request, so the browser never sent the cookie back to the public hostname. It now uses the panel path only on requests that carry it. The build fails if a new upstream version changes that code.
+
 ## 0.71.1-dev.20261206.1
 
 - Upgraded to upstream 0.71.1 (plus the commits since, up to 2026-12-06). It brings 10 security fixes, notifications queued to disk with retries and a "Where to send errors?" setting, groups that can set the fetch method, proxy, recheck time and notifications for their watches, and Browser Steps that can be moved up and down to reorder them.
@@ -19,7 +23,7 @@
 ## 0.70.4-dev.20261120.6
 
 - The app trusts the `X-Forwarded-*` headers of a reverse proxy again (`USE_X_SETTINGS=1`), as the old app did. Behind a proxy it now knows its public address and https, so absolute links, and the sign-in (OAuth) addresses of its MCP server, are right.
-- This alone does not make the Home Assistant panel work: that also needs a URL prefix, which Home Assistant does not send in the header changedetection reads.
+- This alone did not make the Home Assistant panel work: that also needed a URL prefix, which Home Assistant did not send yet. Since Home Assistant 2026.12 it sends it in `X-Forwarded-Prefix`, the header changedetection reads.
 
 ## 0.70.4-dev.20261120.5
 
