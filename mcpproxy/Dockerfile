@@ -6,6 +6,7 @@
 # stage for the build's architecture is fetched. To update: pick the new release,
 # put in the new digests (from the release's checksums.txt, and `regctl image
 # digest` for the images) and bump `version` in config.yaml.
+# TODO: use upstream's image instead once https://github.com/smart-mcp-proxy/mcpproxy-go/issues/2256 is released.
 ARG TARGETARCH
 
 FROM scratch AS release-amd64
@@ -60,6 +61,7 @@ ENV MCPPROXY_LISTEN=127.0.0.1:8081 \
 #   off, subject to the API key like the rest.
 # Caddy itself adds Via and replaces X-Forwarded-For/Host/Proto, which would
 # make everything remote, so those are removed from what is passed on as local.
+# TODO: drop the /oauth/callback/* route once https://github.com/smart-mcp-proxy/mcpproxy-go/issues/2255 is fixed and released.
 COPY <<'EOF' /etc/caddy/Caddyfile
 {
 	auto_https off
@@ -108,16 +110,19 @@ EOF
 
 # The "callback_base_url" of a server is where its OAuth provider sends your
 # browser back, and MCPProxy has only a per-server setting for it. This sets it
-# to public_url for every server that signs in with OAuth and that you have not
-# configured yourself, as soon as MCPProxy has found out that it needs it. A
-# PATCH replaces the server's whole OAuth block, so a server with a client ID,
-# secret, scopes or other settings is left alone.
-# TODO: remove once MCPProxy has a global setting for it (a feature request is
-# to be filed at https://github.com/smart-mcp-proxy/mcpproxy-go/issues).
+# to public_url for every server that has none, as soon as MCPProxy has found
+# out that the server signs in with OAuth. A PATCH replaces a server's whole
+# OAuth block, so the block is read back and sent whole (the API takes the
+# masked client secret it returns as "keep the stored one").
+# TODO: remove once https://github.com/smart-mcp-proxy/mcpproxy-go/issues/2253 is fixed and released.
 COPY <<'EOF' /callback.js
 const fs = require("fs");
 const api = "http://127.0.0.1:8081/api/v1";
-const discoveryOnly = new Set(["client_id", "autodiscovery", "discovery"]);
+// What GET adds to a server's oauth block and a PATCH ignores or refuses.
+const readOnly = new Set([
+  "autodiscovery", "discovery", "registered_client_id", "registered_redirect_uri",
+  "has_refresh_token", "token_expires_at", "token_valid", "redirect_port",
+]);
 const key = () => /"api_key"\s*:\s*"([^"]+)"/.exec(fs.readFileSync("/config/mcp_config.json", "utf8"))[1];
 const call = (path, init = {}) =>
   fetch(api + path, { ...init, headers: { "X-API-Key": key(), "Content-Type": "application/json" } });
@@ -126,11 +131,12 @@ setInterval(async () => {
   try {
     const { data } = await (await call("/servers")).json();
     for (const s of data.servers) {
-      const o = s.oauth;
-      if (!o || s.authenticated || o.callback_base_url || o.client_id || !Object.keys(o).every((k) => discoveryOnly.has(k))) continue;
+      // A new address clears the server's tokens, so a server that is signed in is left alone.
+      if (!s.oauth || s.authenticated || s.oauth.callback_base_url) continue;
+      const block = Object.fromEntries(Object.entries(s.oauth).filter(([k]) => !readOnly.has(k)));
       const r = await call(`/servers/${encodeURIComponent(s.name)}`, {
         method: "PATCH",
-        body: JSON.stringify({ oauth: { callback_base_url: process.env.PUBLIC_URL } }),
+        body: JSON.stringify({ oauth: { ...block, callback_base_url: process.env.PUBLIC_URL } }),
       });
       console.log(`callback address of ${s.name} set to ${process.env.PUBLIC_URL} (${r.status})`);
     }

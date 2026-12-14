@@ -1,6 +1,6 @@
 name: MCPProxy
 # Upstream version and our own revision. Bump it on every change to this app.
-version: "0.77.0.1"
+version: "0.77.0.2"
 slug: mcpproxy
 description: One MCP endpoint for all your MCP servers, with tool search, quarantine and OAuth sign-in to the servers that need it
 url: https://github.com/felipecrs/homeassistant-apps/tree/main/mcpproxy
@@ -11,6 +11,7 @@ arch:
 # host (/ui/assets/..., /api/v1/...) and forbids being framed, so it breaks
 # under Home Assistant's panel path. It is reached on its own port instead, and
 # asks for the API key.
+# TODO: use ingress once https://github.com/smart-mcp-proxy/mcpproxy-go/issues/2254 is fixed and released.
 webui: http://[HOST]:[PORT:8080]/ui/
 ports:
   8080/tcp: 8080

@@ -10,7 +10,7 @@ One MCP endpoint for all your MCP servers. Your AI clients connect to MCPProxy o
 
 Use **Open web UI** on the app page. On first start MCPProxy generates an API key and writes it to `mcp_config.json` in the app's config folder (the `api_key` field). The UI asks for it once: open it as `http://<your Home Assistant>:8080/ui/?apikey=<key>` and the browser remembers it.
 
-There is no sidebar panel. The web UI loads its scripts and calls its API from the root of the host and refuses to be framed, so it can't run under Home Assistant's ingress path, even with the `X-Forwarded-Prefix` header Home Assistant sends: MCPProxy ignores it.
+There is no sidebar panel. The web UI loads its scripts and calls its API from the root of the host and refuses to be framed, so it can't run under Home Assistant's ingress path, even with the `X-Forwarded-Prefix` header Home Assistant sends: MCPProxy ignores it (tracked at https://github.com/smart-mcp-proxy/mcpproxy-go/issues/2254).
 
 ## Connect an MCP client
 
@@ -34,9 +34,9 @@ On your network, the web UI and `/mcp` work as before. A request that carries a 
 
 MCP servers that use OAuth (Linear, GitHub, Atlassian and others) need no client ID or secret from you. MCPProxy finds the authorization server, registers itself, signs in with PKCE and renews the tokens on its own. Start a sign-in with **Log in** on the server's page.
 
-When you finish, the provider sends your browser back to MCPProxy at `<Public URL>/oauth/callback/<server>`. MCPProxy only has a per-server setting for that address (`oauth.callback_base_url`), so the app sets it for you, to the Public URL, a few seconds after MCPProxy finds that a server needs a sign-in. That path needs no API key and only completes a sign-in you started.
+When you finish, the provider sends your browser back to MCPProxy at `<Public URL>/oauth/callback/<server>`. MCPProxy only has a per-server setting for that address (`oauth.callback_base_url`), so the app sets it for you, to the Public URL, a few seconds after MCPProxy finds that a server needs a sign-in. That includes servers you configured with your own client ID, secret or scopes, which keep those settings. A server that is already signed in is left alone, since a new address signs it out. The callback path needs no API key and only completes a sign-in you started.
 
-Servers you configured with your own client ID, secret or scopes are left alone, because changing their OAuth settings from outside would erase those. Add `callback_base_url` to them yourself, set to the Public URL, and register `<Public URL>/oauth/callback/<server>` as the redirect URI with the provider. Without a Public URL the address stays unset, and you set it per server.
+If you register your own client with a provider, use `<Public URL>/oauth/callback/<server>` as its redirect URI. Without a Public URL the address stays unset, and you set it per server.
 
 The tokens are encrypted in `config.db` (AES-256-GCM). The key is made on first start and kept in `/data`, outside the config folder, so someone who copies `config.db` from the file editor or a Samba share can't read them. A full Home Assistant backup holds both, and a server you run from a local command runs as the same user as MCPProxy and could read the key. If the config folder is restored without `/data`, sign in to those servers again.
 
