@@ -1,0 +1,14 @@
+configuration:
+  public_url:
+    name: Public URL
+    description: The HTTPS address, with no path, where your reverse proxy or tunnel reaches this app's port 8080 (for example https://mcp.example.com). It turns on OAuth sign-in for MCP clients, at <public URL>/mcp/oauth/<client>, and gives servers that sign in with OAuth their callback address.
+  env_vars:
+    name: Environment variables
+    description: Extra environment variables for MCPProxy, like MCPPROXY_AUDIT_LOG_ENABLED, or secrets that servers refer to as ${env:NAME}.
+    fields:
+      name:
+        name: Name
+      value:
+        name: Value
+network:
+  8080/tcp: Web interface, MCP endpoint (/mcp) and OAuth callbacks
