@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261225.7
+
+- A temporary sound test page at `/audio-test.html`, to find where BrowserPS5 loses the sound of a song. Its button results go to the app's log. The page goes away once the cause is found.
+
 ## 1.5.0-dev.20261225.6
 
 - Songs that loaded forever in BrowserPS5, a PlayStation 5 web browser, should now play: where the browser's audio decoder never answers, the app decodes the MP3 itself. Not tried on a console yet. Other browsers are unchanged.
