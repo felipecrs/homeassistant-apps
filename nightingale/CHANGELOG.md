@@ -1,6 +1,7 @@
-## 1.5.0-dev.20261225.3
+## 1.5.0-dev.20261225.4
 
-- New optional port, `8082/tcp`, that opens the full app without Home Assistant, such as in a game console's browser. **It has no login and gives full control**, so it is off by default and for your home network only.
+- **Breaking:** port `8080/tcp` now serves the full app, not only the phone queue, and it has no login. This includes a port you had already set: anyone on your home network can use and edit your library and read saved source passwords and tokens. Remove the port if you don't want that.
+- The port opens the full app without Home Assistant, such as in a game console's browser. Setup and plugin installation still need Home Assistant's sidebar.
 
 ## 1.5.0-dev.20261225.2
 

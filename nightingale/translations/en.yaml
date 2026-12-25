@@ -1,3 +1,2 @@
 network:
-  8080/tcp: Phone song queue (no login)
-  8082/tcp: Full app with no login, for your home network only
+  8080/tcp: Full app and phone song queue, with no login

@@ -122,10 +122,10 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	}
 }
 
-# An optional port for the whole app, without a login. Until one is mapped, other
-# apps can't reach it either.
-:8082 {
-	bind {$APP_BIND:127.0.0.1}
+# The optional port: the whole app, phone song queue included, without a login.
+# Until one is mapped, other apps can't reach it either.
+:8080 {
+	bind {$DIRECT_BIND:127.0.0.1}
 	# Any web page can send a plain POST to a home address, and upstream runs
 	# commands such as clear_all from one. The app's own pages send JSON, which a
 	# browser does not let another site send. Uploads check their origin upstream.
@@ -133,45 +133,15 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 		path /api/cmd/*
 		not header Content-Type application/json
 	}
+	# Commands that download and run code on request stay behind Home Assistant's
+	# login: add_plugin takes any GitHub address, and trigger_setup installs the
+	# tools into folders the request names, emptying one first. Matched on the
+	# decoded path, as upstream reads the name.
+	@code vars_regexp {http.request.uri.path} ^/api/cmd/(add_plugin|trigger_setup)$
 	route {
 		respond @forged 415
+		respond @code "Only in Nightingale's Home Assistant sidebar." 403
 		import nightingale
-	}
-}
-
-# An optional port, for the phone song queue. Until one is mapped, other apps
-# can't reach it either. It serves only the queue page, the commands upstream's
-# remote_router allows (REMOTE_COMMANDS) and cover images, as that router does:
-# https://github.com/felipecrs/nightingale/tree/b7fdeb6/client/src-server/src
-:8080 {
-	bind {$PHONE_BIND:127.0.0.1}
-	# Matched on the whole decoded path, so nothing else can hide in it.
-	@command {
-		method POST
-		vars_regexp {http.request.uri.path} ^/api/cmd/(load_playback_queue|add_playback_queue_entry|move_playback_queue_entry|remove_playback_queue_entry|clear_playback_queue|load_songs|load_profiles|load_interface_language|load_remote_microphones|load_playback_status|load_playback_progress|load_playback_options|request_playback_command|request_playback_control|request_queue_playback)$
-	}
-	# Exactly one query parameter, naming an image in the songs cache or the
-	# library. An expression, because vars_regexp lines are OR'ed, not AND'ed.
-	@cover {
-		method GET HEAD
-		expression `{http.request.uri.path} == "/api/asset" && {http.request.uri.query}.matches("^path=[^&;]+$") && {http.request.uri.query.path}.matches("(?i)^/(data/cache|media/karaoke-cache|media/karaoke)/.+[.](jpg|jpeg|png|webp)$") && !{http.request.uri.query.path}.matches("(^|/)[.][.](/|$)")`
-	}
-	@page {
-		method GET HEAD
-		vars_regexp {http.request.uri.path} ^/(q/?|assets/[A-Za-z0-9_.-]+|favicon\.png|apple-touch-icon\.png)$
-	}
-	route {
-		redir / /q
-		reverse_proxy @command 127.0.0.1:8081
-		reverse_proxy @cover 127.0.0.1:8081
-		reverse_proxy /ws 127.0.0.1:8081
-		handle @page {
-			root * /opt/web
-			header Cache-Control no-cache
-			try_files {path} /index.html
-			file_server
-		}
-		respond 403
 	}
 }
 EOF
@@ -210,19 +180,13 @@ find /data "$cache" ! -user nightingale -exec chown -h nightingale: {} +
 # is root's, so the web server, which has no login, can't use it.
 supervisor() { curl -fsS -m 10 --unix-socket "$SUPERVISOR_SOCKET" "http://supervisor$1"; }
 ip=$(supervisor /network/info | jq -er 'first(.data.interfaces[] | select(.primary)).ipv4.address[0] | split("/")[0]') || ip=
-info=$(supervisor /addons/self/info) || info=
-# The host port mapped to a port of the app, or nothing.
-mapped() { jq -r --arg port "$1/tcp" '.data.network[$port] // empty' <<<"$info"; }
-port=$(mapped 8080) || port=
-export PHONE_BIND=127.0.0.1 APP_BIND=127.0.0.1
-if [[ $port ]]; then
-  PHONE_BIND=0.0.0.0
+port=$(supervisor /addons/self/info | jq -r '.data.network["8080/tcp"]') || port=
+export DIRECT_BIND=127.0.0.1
+if [[ $port && $port != null ]]; then
+  DIRECT_BIND=0.0.0.0
   if [[ $ip ]]; then
     export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
   fi
-fi
-if [[ $(mapped 8082) ]]; then
-  APP_BIND=0.0.0.0
 fi
 
 run_as=(setpriv --reuid=nightingale --regid=nightingale --init-groups)

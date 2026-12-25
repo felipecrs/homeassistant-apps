@@ -1,7 +1,7 @@
 name: Nightingale
 # Upstream version, the date of the pinned dev image in the Dockerfile, and our
 # own revision. Bump it on every change to this app.
-version: "1.5.0-dev.20261225.3"
+version: "1.5.0-dev.20261225.4"
 slug: nightingale
 description: Karaoke from your own music library, with the vocals removed and synced lyrics
 url: https://github.com/felipecrs/homeassistant-apps/tree/main/nightingale
@@ -14,16 +14,14 @@ ingress_port: 8099
 # Background videos and images can be large uploads.
 ingress_stream: true
 panel_icon: mdi:microphone-variant
-# The web server has no login of its own, so the ports are off unless you set
-# them: 8080 is the phone song queue, 8082 the whole app.
+# The web server has no login of its own, so the port is off unless you set one.
 ports:
   8080/tcp: null
-  8082/tcp: null
 map:
   - type: media
     read_only: false
-# Reads the mapped ports, and the host's address for the phone queue QR code,
-# over the Supervisor socket, so no token is needed.
+# Reads the host's address and the mapped port for the phone queue QR code, over
+# the Supervisor socket, so no token is needed.
 hassio_api: true
 supervisor_api_tcp: false
 watchdog: tcp://[HOST]:[PORT:8099]
