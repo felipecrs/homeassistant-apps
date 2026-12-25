@@ -1,2 +1,2 @@
 network:
-  8080/tcp: Phone song queue and direct web access (no login)
+  8080/tcp: Full app and phone song queue, with no login

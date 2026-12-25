@@ -1,13 +1,15 @@
-# Upstream's development version with four fixes that are not in a release yet,
+# Upstream's development version with fixes that are not in a release yet,
 # built from https://github.com/felipecrs/nightingale/tree/home. Its setup
 # downloads ffmpeg, uv, Python, PyTorch, WhisperX and Demucs into /data.
 # TODO: go back to razzaru/nightingale once a release includes all of
 # https://github.com/rzru/nightingale/pull/227 (titles from video tags),
 # https://github.com/rzru/nightingale/pull/228 (no timeout on long songs),
-# https://github.com/rzru/nightingale/pull/229 (CUDA out of memory) and
-# https://github.com/rzru/nightingale/pull/230 (OpenVINO), and put aarch64
+# https://github.com/rzru/nightingale/pull/229 (CUDA out of memory),
+# https://github.com/rzru/nightingale/pull/230 (OpenVINO) and the save_config
+# change, which has no upstream pull request yet
+# (https://github.com/felipecrs/nightingale/commit/184f18c), and put aarch64
 # back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-b7fdeb6@sha256:42a058dac44be7fd90642a59cb01cbeaff29e55a13d2bf602aa4e6173e02dab3
+FROM ghcr.io/felipecrs/nightingale:sha-624a2f9@sha256:e714c47077a15d4c769481ec2c04cc016fa9872da634c37c50f037efc3da2a4c
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below).
@@ -43,6 +45,14 @@ get favicon.png favicon.png
 get apple-touch-icon.png apple-touch-icon.png
 for file in $(assets index.html); do get "$file" "$file"; done
 for file in $(assets assets/*.js assets/*.css); do get "$file" "$file"; done
+# Port 8080 refuses two commands by name, so fail when upstream renames them.
+# It rejects these arguments before anything runs. Never send trigger_setup an
+# empty body: that starts the setup.
+for check in 'add_plugin {}' 'trigger_setup {"cachePaths":1}'; do
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -d "${check#* }" "http://127.0.0.1:8081/api/cmd/${check%% *}")
+  [[ $code == 400 ]] || { echo "upstream changed: ${check%% *} answered $code"; exit 1; }
+done
 kill "$server"
 wait "$server" || true
 rm -rf /tmp/data
@@ -89,6 +99,16 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 }
 
 (nightingale) {
+	# The phone queue QR code may only show the mapped phone port
+	# (NIGHTINGALE_REMOTE_URL, which wins over this). Without one, answer the
+	# server as if the browser were on loopback, so the app says there is no
+	# address instead of showing a QR code that leads here.
+	handle /api/remote {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up Host 127.0.0.1
+			header_up -X-Forwarded-*
+		}
+	}
 	@server path /api/* /media/* /ws
 	handle @server {
 		reverse_proxy 127.0.0.1:8081
@@ -108,53 +128,29 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	@outside not remote_ip 172.30.32.2
 	route {
 		respond @outside 403
-		# Without a mapped port there is no address a phone can use. Answering
-		# the server as if the browser were on loopback makes the app say so,
-		# instead of showing a QR code that leads to Home Assistant. With a port,
-		# NIGHTINGALE_REMOTE_URL wins over this.
-		handle /api/remote {
-			reverse_proxy 127.0.0.1:8081 {
-				header_up Host 127.0.0.1
-				header_up -X-Forwarded-*
-			}
-		}
 		import nightingale
 	}
 }
 
-# The optional port, for the phone song queue. Until one is mapped, other apps
-# can't reach it either. It serves only the queue page, the commands upstream's
-# remote_router allows (REMOTE_COMMANDS) and cover images, as that router does:
-# https://github.com/felipecrs/nightingale/tree/b7fdeb6/client/src-server/src
+# The optional port: the whole app, phone song queue included, without a login.
+# Until one is mapped, other apps can't reach it either.
 :8080 {
 	bind {$DIRECT_BIND:127.0.0.1}
-	# Matched on the whole decoded path, so nothing else can hide in it.
-	@command {
-		method POST
-		vars_regexp {http.request.uri.path} ^/api/cmd/(load_playback_queue|add_playback_queue_entry|move_playback_queue_entry|remove_playback_queue_entry|clear_playback_queue|load_songs|load_profiles|load_interface_language|load_remote_microphones|load_playback_status|load_playback_progress|load_playback_options|request_playback_command|request_playback_control|request_queue_playback)$
+	# Any web page can send a plain POST to a home address, and upstream runs
+	# commands such as clear_all from one. The app's own pages send JSON, which a
+	# browser does not let another site send. Uploads check their origin upstream.
+	@forged {
+		path /api/cmd/*
+		not header Content-Type application/json
 	}
-	# Exactly one query parameter, naming an image in the songs cache or the
-	# library. An expression, because vars_regexp lines are OR'ed, not AND'ed.
-	@cover {
-		method GET HEAD
-		expression `{http.request.uri.path} == "/api/asset" && {http.request.uri.query}.matches("^path=[^&;]+$") && {http.request.uri.query.path}.matches("(?i)^/(data/cache|media/karaoke-cache|media/karaoke)/.+[.](jpg|jpeg|png|webp)$") && !{http.request.uri.query.path}.matches("(^|/)[.][.](/|$)")`
-	}
-	@page {
-		method GET HEAD
-		vars_regexp {http.request.uri.path} ^/(q/?|assets/[A-Za-z0-9_.-]+|favicon\.png|apple-touch-icon\.png)$
-	}
+	# Commands that download and run code on request stay behind Home Assistant's
+	# login: add_plugin takes any GitHub address, and trigger_setup installs the
+	# tools into folders the request names, emptying one first.
+	@code path /api/cmd/add_plugin /api/cmd/trigger_setup
 	route {
-		redir / /q
-		reverse_proxy @command 127.0.0.1:8081
-		reverse_proxy @cover 127.0.0.1:8081
-		reverse_proxy /ws 127.0.0.1:8081
-		handle @page {
-			root * /opt/web
-			header Cache-Control no-cache
-			try_files {path} /index.html
-			file_server
-		}
-		respond 403
+		respond @forged 415
+		respond @code "Only in Nightingale's Home Assistant sidebar." 403
+		import nightingale
 	}
 }
 EOF

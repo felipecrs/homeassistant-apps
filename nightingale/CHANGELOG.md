@@ -1,3 +1,9 @@
+## 1.5.0-dev.20261225.5
+
+- **Breaking:** port `8080/tcp` now serves the full app, not only the phone queue, and it has no login. This includes a port you had already set: anyone on your home network can use and edit your library, read saved source passwords and tokens, and read files inside the app. Remove the port if you don't want that.
+- The port opens the full app without Home Assistant, such as in a game console's browser. Setup and plugin installation still need Home Assistant's sidebar.
+- Saving settings no longer changes the data folder, cache folders or library sources, and names sent by a client can no longer point outside Nightingale's folders.
+
 ## 1.5.0-dev.20261225.2
 
 - The phone queue port serves only the phone queue.

@@ -3,7 +3,7 @@
 Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) takes the vocals out of each song, writes synced lyrics and plays it with a queue that guests add to from their phones.
 
 - Runs a build of [Nightingale](https://nightingale.cafe/docs/docker/)'s development version with fixes that are not in a release yet, on the CPU. amd64 only.
-- Opens inside Home Assistant, for administrators.
+- Opens inside Home Assistant, for administrators, or on an optional port without a login.
 - Songs come from the `karaoke` folder of Home Assistant's media.
 
 ## First start
@@ -30,14 +30,18 @@ Analyses are kept in `media/karaoke-cache`. They are matched to songs by the fil
 
 To delete an analysis, use **Delete cache** on the song (or in the library's bulk actions menu) instead of deleting files from the folder: otherwise the app still lists the song as analyzed, and it won't play. **Clear all cache** leaves the analyses alone.
 
-## Phone song queue
+## Phone song queue and access without a login
 
-Guests can browse and queue songs by scanning a QR code. It needs a port, which is off by default:
+Guests can browse and queue songs by scanning a QR code. The same port opens the whole app where you can't sign in to Home Assistant, such as in a game console's browser. It is off by default:
 
 1. On the app's **Configuration** tab, under **Network**, set a port for `8080/tcp` (upstream uses 64448).
-2. Restart the app, then open the QR code in Nightingale.
+2. Restart the app. Then open the QR code in Nightingale, or open `http://<your Home Assistant address>:<that port>` for the whole app.
 
-**That port has no login.** It serves only the phone queue: anyone who can reach it can browse your songs, queue them and control playback. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
+**That port has no login and serves the full app**, even if you set it only for the phone queue. Anyone on your home network can use and edit your library, delete analyses and downloaded models and change the settings. They can also read your saved Navidrome, Jellyfin and Plex passwords and tokens (through `/api/bootstrap`), the settings file, the song database and other files inside the app, and make the app request any web address. It accepts any `Host` name, so a malicious web page you visit could reach it by DNS rebinding.
+
+Don't forward it on your router or publish it through a tunnel or a public reverse proxy. A reverse proxy that only your home network can reach can give it an HTTPS name: another app reaches it at `http://72547810-nightingale:8080`, once the port is set.
+
+Run the setup and install plugins inside Home Assistant: the port refuses both, and its setup screen doesn't say so.
 
 ## Video backgrounds
 
