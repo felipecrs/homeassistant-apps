@@ -37,7 +37,7 @@ Guests can browse and queue songs by scanning a QR code. The same port opens the
 1. On the app's **Configuration** tab, under **Network**, set a port for `8080/tcp` (upstream uses 64448).
 2. Restart the app. Then open the QR code in Nightingale, or open `http://<your Home Assistant address>:<that port>` for the whole app.
 
-**That port has no login and serves the full app**, even if you set it only for the phone queue. Anyone on your home network can use and edit your library, delete analyses and downloaded models, change the settings, and read saved source passwords and tokens (through `/api/bootstrap`). It accepts any `Host` name, so a malicious web page you visit could reach it by DNS rebinding.
+**That port has no login and serves the full app**, even if you set it only for the phone queue. Anyone on your home network can use and edit your library, delete analyses and downloaded models, change the settings, read saved source passwords and tokens (through `/api/bootstrap`), and read files inside the app, not only your songs. It accepts any `Host` name, so a malicious web page you visit could reach it by DNS rebinding.
 
 Don't forward it on your router or publish it through a tunnel or a public reverse proxy. A reverse proxy that only your home network can reach can give it an HTTPS name: another app reaches it at `http://72547810-nightingale:8080`, once the port is set.
 

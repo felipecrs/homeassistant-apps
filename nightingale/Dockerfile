@@ -43,6 +43,14 @@ get favicon.png favicon.png
 get apple-touch-icon.png apple-touch-icon.png
 for file in $(assets index.html); do get "$file" "$file"; done
 for file in $(assets assets/*.js assets/*.css); do get "$file" "$file"; done
+# Port 8080 refuses two commands by name, so fail when upstream renames them.
+# It rejects these arguments before anything runs. Never send trigger_setup an
+# empty body: that starts the setup.
+for check in 'add_plugin {}' 'trigger_setup {"cachePaths":1}'; do
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -d "${check#* }" "http://127.0.0.1:8081/api/cmd/${check%% *}")
+  [[ $code == 400 ]] || { echo "upstream changed: ${check%% *} answered $code"; exit 1; }
+done
 kill "$server"
 wait "$server" || true
 rm -rf /tmp/data
@@ -135,9 +143,8 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	}
 	# Commands that download and run code on request stay behind Home Assistant's
 	# login: add_plugin takes any GitHub address, and trigger_setup installs the
-	# tools into folders the request names, emptying one first. Matched on the
-	# decoded path, as upstream reads the name.
-	@code vars_regexp {http.request.uri.path} ^/api/cmd/(add_plugin|trigger_setup)$
+	# tools into folders the request names, emptying one first.
+	@code path /api/cmd/add_plugin /api/cmd/trigger_setup
 	route {
 		respond @forged 415
 		respond @code "Only in Nightingale's Home Assistant sidebar." 403
