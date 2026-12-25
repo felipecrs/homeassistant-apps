@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261225.6
+
+- Songs that loaded forever in BrowserPS5, a PlayStation 5 web browser, should now play: where the browser's audio decoder never answers, the app decodes the MP3 itself. Not tried on a console yet. Other browsers are unchanged.
+
 ## 1.5.0-dev.20261225.5
 
 - **Breaking:** port `8080/tcp` now serves the full app, not only the phone queue, and it has no login. This includes a port you had already set: anyone on your home network can use and edit your library, read saved source passwords and tokens, and read files inside the app. Remove the port if you don't want that.
