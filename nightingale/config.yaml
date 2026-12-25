@@ -1,19 +1,22 @@
 name: Nightingale
 # Upstream version and our own revision. Bump it on every change to this app.
-version: "1.5.0.1"
+version: "1.5.0.2"
 slug: nightingale
 description: Karaoke from your own music library, with the vocals removed and synced lyrics
 url: https://github.com/felipecrs/homeassistant-apps/tree/main/nightingale
 arch:
   - amd64
   - aarch64
-# No ingress: the web client calls paths from the root of the host (/api/cmd,
-# /api/asset, /ws), so it breaks under Home Assistant's panel path. It is reached
-# on its own port, and has no login: anyone who reaches the port can use it.
-# TODO: use ingress once upstream can be served under a base path (there is no upstream issue for it yet).
-webui: http://[HOST]:[PORT:8080]
+# The Dockerfile adapts upstream's web client to run under the sidebar's path.
+ingress: true
+ingress_port: 8080
+# Background videos and images can be large uploads.
+ingress_stream: true
+panel_icon: mdi:microphone-variant
+# The web server has no login of its own, so the port is off unless you set one
+# for the phone song queue.
 ports:
-  8080/tcp: 64448
+  8080/tcp: null
 map:
   - type: media
     read_only: false
@@ -22,6 +25,8 @@ map:
 hassio_api: true
 supervisor_api_tcp: false
 watchdog: tcp://[HOST]:[PORT:8080]
+# The server takes about 13 seconds to stop in the middle of an analysis.
+timeout: 30
 # What the setup downloads again after a restore.
 backup_exclude:
   - "*_nightingale/.cache"

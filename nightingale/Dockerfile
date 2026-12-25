@@ -2,17 +2,115 @@
 # PyTorch, WhisperX and Demucs into /data.
 FROM docker.io/razzaru/nightingale:1.5.0@sha256:f0204e78b83d578cec8287fbcdfe069d682c17cf398dfbe0528ad4890c72f699
 
-# curl and jq ask the Supervisor for the address the phone QR code should show.
+# curl and jq ask the Supervisor for the address the phone QR code should show
+# (curl also copies the web client out below).
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl jq \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=docker.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 /usr/bin/caddy /usr/bin/caddy
+
+# Home Assistant's sidebar serves the app under /api/hassio_ingress/<token>/,
+# but upstream's web client, which is built into the server binary, asks for
+# everything from the root of the host. Copy it out of the binary and make those
+# addresses relative: the client then finds the panel's path from the address of
+# its own script, and Caddy serves this copy. Each count makes the build fail
+# when upstream changes that code. Remove once upstream can be served under a
+# base path.
+RUN <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+NIGHTINGALE_BIND=127.0.0.1:8081 NIGHTINGALE_DATA_PATH=/tmp/data HOME=/tmp/data \
+  NIGHTINGALE_LIBRARY_PATH= nightingale &
+server=$!
+mkdir -p /opt/web/assets
+cd /opt/web
+get() {
+  curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o "$2" "http://127.0.0.1:8081/$1"
+}
+assets() { grep -ohE '/assets/[A-Za-z0-9_.-]+' "$@" | cut -c2- | sort -u; }
+get "" index.html
+get favicon.png favicon.png
+get apple-touch-icon.png apple-touch-icon.png
+for file in $(assets index.html); do get "$file" "$file"; done
+for file in $(assets assets/*.js assets/*.css); do get "$file" "$file"; done
+kill "$server"
+wait "$server" || true
+rm -rf /tmp/data
+# The server answers a missing file with index.html.
+for file in *.png assets/*; do
+  if cmp -s "$file" index.html; then echo "not served: $file"; exit 1; fi
+done
+
+# replace FILE COUNT FROM TO: FROM must be there exactly COUNT times.
+replace() {
+  COUNT=$2 FROM=$3 TO=$4 perl -0777 -pi -e '
+    my $n = () = /\Q$ENV{FROM}\E/g;
+    die "upstream changed: $ENV{FROM} is there $n times, not $ENV{COUNT}\n" if $n != $ENV{COUNT};
+    s/\Q$ENV{FROM}\E/$ENV{TO}/g' "$1"
+}
+js=$(echo assets/index-*.js)
+replace index.html 4 '="/' '="./'
+replace assets/index-*.css 1 'url(/assets/' 'url(./'
+replace "$js" 7 '`/api/' '`${__base}/api/'
+replace "$js" 3 '`/assets/' '`${__base}/assets/'
+replace "$js" 1 '//${window.location.host}/ws`' '//${window.location.host}${__base}/ws`'
+# The two routers, the second-screen window and the two checks of the path. The
+# routers keep the trailing slash: Home Assistant answers 404 without it.
+replace "$js" 2 '(qr,{children:' '(qr,{basename:__base+`/`,children:'
+replace "$js" 1 '=`/playback?session=1`' '=__base+`/playback?session=1`'
+replace "$js" 1 '===`/q`' '===__base+`/q`'
+replace "$js" 1 'window.location.pathname===`/playback`' 'window.location.pathname===__base+`/playback`'
+if grep -qF 'const __base=' "$js"; then echo "__base is taken"; exit 1; fi
+{ printf '%s\n' 'const __base=new URL(`..`,import.meta.url).pathname.replace(/\/$/,``);'; cat "$js"; } > /tmp/js
+cat /tmp/js > "$js"
+rm /tmp/js
+EOF
+
+# Caddy is the app's port: the adapted web client, and upstream's API behind it
+# on loopback.
+COPY <<'EOF' /etc/caddy/Caddyfile
+{
+	auto_https off
+	admin off
+	persist_config off
+	log {
+		level WARN
+	}
+}
+
+:8080 {
+	# Without a mapped port there is no address a phone can use. Answering the
+	# server as if the browser were on loopback makes the app say so, instead of
+	# showing a QR code that leads to Home Assistant. With a port,
+	# NIGHTINGALE_REMOTE_URL wins over this.
+	handle /api/remote {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up Host 127.0.0.1
+			header_up -X-Forwarded-*
+		}
+	}
+	@server path /api/* /media/* /ws
+	handle @server {
+		reverse_proxy 127.0.0.1:8081
+	}
+	handle {
+		root * /opt/web
+		# The files keep upstream's names while their content is ours.
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}
+EOF
 
 # - Songs come from the karaoke folder of Home Assistant's media.
 # - Upstream installs PyTorch from PyPI, which on Linux is the CUDA build with
 #   gigabytes of NVIDIA libraries. This app uses no GPU, so take the CPU build
 #   (upstream installs with `uv pip`, which reads this).
-ENV NIGHTINGALE_LIBRARY_PATH=/media/karaoke \
+ENV NIGHTINGALE_BIND=127.0.0.1:8081 \
+    NIGHTINGALE_LIBRARY_PATH=/media/karaoke \
     UV_TORCH_BACKEND=cpu
 
 COPY --chmod=755 <<'EOF' /run.sh
@@ -34,9 +132,13 @@ if [[ $ip && $port ]]; then
   export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
 fi
 
+run_as=(setpriv --reuid=nightingale --regid=nightingale --init-groups)
+# Caddy keeps nothing: don't let it write into the app's data.
+XDG_CONFIG_HOME=/tmp XDG_DATA_HOME=/tmp "${run_as[@]}" \
+  caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
 # No nice: apps already get equal CPU shares, so song analysis can't starve
 # Home Assistant or other apps, and nice only ranks processes within one app.
-exec setpriv --reuid=nightingale --regid=nightingale --init-groups nightingale
+exec "${run_as[@]}" nightingale
 EOF
 
 ENTRYPOINT ["/run.sh"]
