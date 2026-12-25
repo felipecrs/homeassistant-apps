@@ -12,10 +12,11 @@
 FROM ghcr.io/felipecrs/nightingale:sha-624a2f9@sha256:e714c47077a15d4c769481ec2c04cc016fa9872da634c37c50f037efc3da2a4c
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
-# (curl also copies the web client out below).
+# (curl also copies the web client out below). lame only makes the tone for the
+# temporary sound test.
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl jq \
+    && apt-get install -y --no-install-recommends curl jq lame \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=docker.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 /usr/bin/caddy /usr/bin/caddy
 
@@ -169,6 +170,162 @@ async function decodeMp3(context, data) {
 }
 EOF
 
+# A sound test at /audio-test.html: BrowserPS5 plays songs without sound, and
+# each button takes another way to the speakers. The results also go to the app's
+# log (audio-test-log in the Caddyfile).
+# TODO: remove this block, lame above and the audio-test-log parts of the
+# Caddyfile once the silence in BrowserPS5 is diagnosed.
+RUN perl -e 'print pack("s<*", map { (int(8192 * sin(2 * 3.14159265 * 440 * $_ / 44100))) x 2 } 0 .. 88199)' \
+    | lame --quiet -r -s 44.1 --bitwidth 16 --signed --little-endian -m j - /opt/web/assets/tone.mp3
+COPY <<'EOF' /opt/web/audio-test.html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound test</title>
+<style>
+  body { margin: 24px; background: #111; color: #eee; font: 22px sans-serif; }
+  button { display: block; width: 100%; min-height: 80px; margin-top: 20px; font-size: 30px; }
+  output { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+</style>
+<p>Press each button and note the numbers you can hear. Each plays a tone for about 2 seconds.</p>
+<button>1. Oscillator</button><output></output>
+<button>2. Tone made by the page</button><output></output>
+<button>3. MP3 through decodeAudioData</button><output></output>
+<button>4. MP3 in an audio element</button><output></output>
+<button>5. Tone through the song player's volume controls</button><output></output>
+<button>6. Like a song: starts on its own, 4 minutes long</button><output></output>
+<script type="module" src="./assets/mp3-fallback.js"></script>
+<script type="module">
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// A call that never answers is one of the suspects: none may hold up a result.
+const within = (seconds, promise) => Promise.race([
+  promise,
+  sleep(seconds * 1000).then(() => { throw new Error(`no answer in ${seconds} s`); }),
+]);
+const peakOf = (samples) => samples.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+
+// A 440 Hz tone, stereo at 44.1 kHz like a song's stems.
+function tone(context, seconds = 2) {
+  const wave = new Float32Array(44100);
+  for (let i = 0; i < wave.length; i++) wave[i] = 0.25 * Math.sin((2 * Math.PI * 440 * i) / 44100);
+  const buffer = context.createBuffer(2, seconds * 44100, 44100);
+  for (let c = 0; c < 2; c++) {
+    for (let at = 0; at < buffer.length; at += 44100) buffer.getChannelData(c).set(wave, at);
+  }
+  return buffer;
+}
+
+function source(context, buffer) {
+  const node = context.createBufferSource();
+  node.buffer = buffer;
+  return node;
+}
+
+// The song player's chain (use-audio-player.ts): the instrumental into the master
+// volume, the guide vocals into their own volume first, at the default levels.
+function chain(context, buffer) {
+  const master = context.createGain();
+  const guide = context.createGain();
+  guide.gain.value = 0.3;
+  guide.connect(master);
+  const sources = [master, guide].map((to) => {
+    const node = source(context, buffer);
+    node.connect(to);
+    return node;
+  });
+  return [master, () => sources.forEach((node) => node.start(0, 0))];
+}
+
+// Run `start`, send `last` to the speakers, and watch it for 2 s.
+async function listen(context, last, start) {
+  const analyser = context.createAnalyser();
+  last.connect(context.destination);
+  last.connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  const [state, time] = [context.state, context.currentTime];
+  let peak = 0;
+  start();
+  for (let i = 0; i < 20; i++) {
+    await sleep(100);
+    analyser.getFloatTimeDomainData(samples);
+    peak = Math.max(peak, peakOf(samples));
+  }
+  return `context ${state} to ${context.state}, ${context.sampleRate} Hz, ` +
+    `${context.destination.channelCount} channels, time +${(context.currentTime - time).toFixed(2)} s, ` +
+    `peak ${peak.toFixed(3)}`;
+}
+
+const tests = [
+  (context) => {
+    const oscillator = context.createOscillator();
+    // At 0.25 like the other tones: a full-scale sine is loud.
+    oscillator.setPeriodicWave(context.createPeriodicWave([0, 0], [0, 0.25], { disableNormalization: true }));
+    return listen(context, oscillator, () => {
+      oscillator.start();
+      oscillator.stop(context.currentTime + 2);
+    });
+  },
+  (context) => {
+    const node = source(context, tone(context));
+    return listen(context, node, () => node.start());
+  },
+  async (context) => {
+    const data = await (await fetch('./assets/tone.mp3')).arrayBuffer();
+    const began = performance.now();
+    const buffer = await within(30, context.decodeAudioData(data));
+    const took = Math.round(performance.now() - began);
+    // mp3-fallback.js has put the browser's own method back if it answers.
+    const own = String(BaseAudioContext.prototype.decodeAudioData).includes('[native code]');
+    const node = source(context, buffer);
+    const played = await listen(context, node, () => node.start());
+    return `decoded by ${own ? "the browser" : "the app"} in ${took} ms: ${buffer.numberOfChannels} channels, ` +
+      `${buffer.sampleRate} Hz, ${buffer.duration.toFixed(2)} s, buffer peak ` +
+      `${peakOf(buffer.getChannelData(0)).toFixed(3)}. Played: ${played}`;
+  },
+  // Its own way to the speakers: measuring it would reroute it through Web Audio.
+  async () => {
+    const audio = new Audio('./assets/tone.mp3');
+    await within(10, audio.play());
+    await sleep(2000);
+    return `audio element: time +${audio.currentTime.toFixed(2)} s, volume ${audio.volume}, ` +
+      `muted ${audio.muted}, error ${audio.error?.code ?? 'none'} (no peak: not Web Audio)`;
+  },
+  (context) => listen(context, ...chain(context, tone(context))),
+  // The player makes its context when the song's page opens, not in a click.
+  async (_, use) => {
+    await sleep(2000);
+    const context = use(new AudioContext());
+    if (context.state === 'suspended') await within(10, context.resume());
+    return listen(context, ...chain(context, tone(context, 240)));
+  },
+];
+
+document.querySelectorAll('button').forEach((button, i) => {
+  button.onclick = async () => {
+    const output = button.nextElementSibling;
+    output.textContent = 'testing…';
+    let context;
+    let line;
+    try {
+      // Buttons 1, 2, 3 and 5 get a context made in the click. resume() is not
+      // awaited: it may never answer.
+      if (i !== 3 && i !== 5) {
+        context = new AudioContext();
+        context.resume();
+      }
+      line = await tests[i](context, (made) => (context = made));
+    } catch (error) {
+      line = `failed: ${error.name}: ${error.message}`;
+    }
+    context?.close();
+    output.textContent = line;
+    fetch(`./audio-test-log?line=${encodeURIComponent(`${i + 1}: ${line}`)}`);
+  };
+});
+</script>
+EOF
+
 # Caddy is in front: the adapted web client, and upstream's API behind it on
 # loopback.
 COPY <<'EOF' /etc/caddy/Caddyfile
@@ -196,6 +353,10 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	handle @server {
 		reverse_proxy 127.0.0.1:8081
 	}
+	handle /audio-test-log {
+		log_append line {query.line}
+		respond 204
+	}
 	handle {
 		root * /opt/web
 		# The files keep upstream's names while their content is ours.
@@ -205,9 +366,28 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	}
 }
 
+# The sound test's results in the app's log. Nothing else is logged, and nothing
+# of the request.
+(audio-test-log) {
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request delete
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
+	@unlogged not path /audio-test-log
+	log_skip @unlogged
+}
+
 # Home Assistant's sidebar. Only the Supervisor may connect: the app has no
 # login of its own.
 :8099 {
+	import audio-test-log
 	@outside not remote_ip 172.30.32.2
 	route {
 		respond @outside 403
@@ -219,6 +399,7 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 # Until one is mapped, other apps can't reach it either.
 :8080 {
 	bind {$DIRECT_BIND:127.0.0.1}
+	import audio-test-log
 	# Any web page can send a plain POST to a home address, and upstream runs
 	# commands such as clear_all from one. The app's own pages send JSON, which a
 	# browser does not let another site send. Uploads check their origin upstream.
