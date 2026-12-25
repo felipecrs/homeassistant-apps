@@ -39,9 +39,11 @@ PY
 # with "html_". The Camoufox plugin registers "extra_browser_camoufox", so its
 # watches fell back to the plain HTTP client without any error. Accept every
 # registered plugin fetcher again, as 0.71.3 did.
-# TODO: remove once changedetection or the Camoufox plugin
-# (github.com/alexferrari88/changedetection.io-camoufox) fixes this. No issue
-# is filed yet.
+# TODO: remove once changedetection accepts plugin names without "html_" again
+# (https://github.com/dgtlmoon/changedetection.io/issues/5100), or once the
+# Camoufox plugin (github.com/alexferrari88/changedetection.io-camoufox) renames
+# its fetcher to html_camoufox and the watches are switched to that name.
+# Upstream only showing an error on the watch is not enough to drop this.
 RUN python - <<'PY'
 import pathlib
 path = pathlib.Path("/app/changedetectionio/content_fetchers/__init__.py")

@@ -1,3 +1,7 @@
+## 0.71.5-dev.20261225.2
+
+- No change in behavior. The problem behind the Camoufox patch is now [reported to changedetection](https://github.com/dgtlmoon/changedetection.io/issues/5100).
+
 ## 0.71.5-dev.20261225.1
 
 - **Breaking:** a proxy or browser added in Settings may no longer be at a private (local network) address, and `ftp://` addresses can no longer be watched by default.
