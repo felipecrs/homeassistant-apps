@@ -1,13 +1,15 @@
-# Upstream's development version with four fixes that are not in a release yet,
+# Upstream's development version with fixes that are not in a release yet,
 # built from https://github.com/felipecrs/nightingale/tree/home. Its setup
 # downloads ffmpeg, uv, Python, PyTorch, WhisperX and Demucs into /data.
 # TODO: go back to razzaru/nightingale once a release includes all of
 # https://github.com/rzru/nightingale/pull/227 (titles from video tags),
 # https://github.com/rzru/nightingale/pull/228 (no timeout on long songs),
-# https://github.com/rzru/nightingale/pull/229 (CUDA out of memory) and
-# https://github.com/rzru/nightingale/pull/230 (OpenVINO), and put aarch64
+# https://github.com/rzru/nightingale/pull/229 (CUDA out of memory),
+# https://github.com/rzru/nightingale/pull/230 (OpenVINO) and the save_config
+# change, which has no upstream pull request yet
+# (https://github.com/felipecrs/nightingale/commit/184f18c), and put aarch64
 # back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-b7fdeb6@sha256:42a058dac44be7fd90642a59cb01cbeaff29e55a13d2bf602aa4e6173e02dab3
+FROM ghcr.io/felipecrs/nightingale:sha-624a2f9@sha256:e714c47077a15d4c769481ec2c04cc016fa9872da634c37c50f037efc3da2a4c
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below).
