@@ -123,10 +123,39 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 }
 
 # The optional port, for the phone song queue. Until one is mapped, other apps
-# can't reach it either.
+# can't reach it either. It serves only the queue page, the commands upstream's
+# remote_router allows (REMOTE_COMMANDS) and cover images, as that router does:
+# https://github.com/felipecrs/nightingale/tree/b7fdeb6/client/src-server/src
 :8080 {
 	bind {$DIRECT_BIND:127.0.0.1}
-	import nightingale
+	# Matched on the whole decoded path, so nothing else can hide in it.
+	@command {
+		method POST
+		vars_regexp {http.request.uri.path} ^/api/cmd/(load_playback_queue|add_playback_queue_entry|move_playback_queue_entry|remove_playback_queue_entry|clear_playback_queue|load_songs|load_profiles|load_interface_language|load_remote_microphones|load_playback_status|load_playback_progress|load_playback_options|request_playback_command|request_playback_control|request_queue_playback)$
+	}
+	# Exactly one query parameter, naming an image in the songs cache or the
+	# library. An expression, because vars_regexp lines are OR'ed, not AND'ed.
+	@cover {
+		method GET HEAD
+		expression `{http.request.uri.path} == "/api/asset" && {http.request.uri.query}.matches("^path=[^&;]+$") && {http.request.uri.query.path}.matches("(?i)^/(data/cache|media/karaoke-cache|media/karaoke)/.+[.](jpg|jpeg|png|webp)$") && !{http.request.uri.query.path}.matches("(^|/)[.][.](/|$)")`
+	}
+	@page {
+		method GET HEAD
+		vars_regexp {http.request.uri.path} ^/(q/?|assets/[A-Za-z0-9_.-]+|favicon\.png|apple-touch-icon\.png)$
+	}
+	route {
+		redir / /q
+		reverse_proxy @command 127.0.0.1:8081
+		reverse_proxy @cover 127.0.0.1:8081
+		reverse_proxy /ws 127.0.0.1:8081
+		handle @page {
+			root * /opt/web
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+		respond 403
+	}
 }
 EOF
 

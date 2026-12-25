@@ -37,7 +37,7 @@ Guests can browse and queue songs by scanning a QR code. It needs a port, which 
 1. On the app's **Configuration** tab, under **Network**, set a port for `8080/tcp` (upstream uses 64448).
 2. Restart the app, then open the QR code in Nightingale.
 
-**That port has no login.** Anyone who can reach it can use the whole app, settings and plugins included, and a plugin can run any code inside the app. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
+**That port has no login.** It serves only the phone queue: anyone who can reach it can browse your songs, queue them and control playback. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
 
 ## Video backgrounds
 

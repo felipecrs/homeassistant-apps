@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261225.2
+
+- The phone queue port serves only the phone queue.
+
 ## 1.5.0-dev.20261225.1
 
 - **Breaking:** amd64 only for now, because the build used here has no aarch64 image.
@@ -6,7 +10,6 @@
 - Long songs no longer fail after an hour.
 - For titles of videos already in the library, use **Refresh metadata**.
 - New video backgrounds can't be downloaded: this build has no Pixabay key.
-- Nightingale now has plugins, which can run code. See the warning about the phone queue port in the documentation.
 
 ## 1.5.0.2
 
