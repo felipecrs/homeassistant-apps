@@ -70,6 +70,8 @@ replace() {
 }
 js=$(echo assets/index-*.js)
 replace index.html 4 '="/' '="./'
+# Before the client's script, so it is in place when the first song loads.
+replace index.html 1 '<script type="module" ' '<script type="module" src="./assets/mp3-fallback.js"></script><script type="module" '
 replace assets/index-*.css 1 'url(/assets/' 'url(./'
 replace "$js" 7 '`/api/' '`${__base}/api/'
 replace "$js" 3 '`/assets/' '`${__base}/assets/'
@@ -84,6 +86,87 @@ if grep -qF 'const __base=' "$js"; then echo "__base is taken"; exit 1; fi
 { printf '%s\n' 'const __base=new URL(`..`,import.meta.url).pathname.replace(/\/$/,``);'; cat "$js"; } > /tmp/js
 cat /tmp/js > "$js"
 rm /tmp/js
+EOF
+
+# In BrowserPS5, a web browser for the PlayStation 5, a song loads forever:
+# decodeAudioData never settles, because its WebKit has no GStreamer gio plugin.
+# The script probes for that once per page, and only there decodes the MP3 stems
+# with minimp3 (CC0, https://github.com/lieff/minimp3), built to WebAssembly by
+# minimp3-wasm (Apache-2.0, https://github.com/bashi/minimp3-wasm).
+# TODO: remove both files and their line in index.html once BrowserPS5
+# (https://github.com/ramalhoboss/BrowserPS5) ships that plugin.
+ADD --checksum=sha256:3fea18c86778b24306c9f184cba41df3c7dd0ab8e49e70416ba21ae6e696e55c --chmod=644 \
+    https://cdn.jsdelivr.net/npm/minimp3-wasm@0.1.0/dist/decoder.opt.wasm /opt/web/assets/mp3-decoder.wasm
+COPY <<'EOF' /opt/web/assets/mp3-fallback.js
+const proto = BaseAudioContext.prototype;
+const native = proto.decodeAudioData;
+
+// A WAV file with one silent sample. The context stays as long as the page: its
+// decoder may be stuck.
+const probe = new OfflineAudioContext(1, 1, 44100);
+const wav = Uint8Array.from(
+  atob('UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA=='),
+  (c) => c.charCodeAt(0),
+);
+// Where the decoder answers, the native method goes back and nothing changes.
+const works = new Promise((resolve) => {
+  const answered = () => {
+    proto.decodeAudioData = native;
+    resolve(true);
+  };
+  native.call(probe, wav.buffer).then(answered, answered);
+  setTimeout(resolve, 5000, false);
+});
+
+proto.decodeAudioData = function (...args) {
+  return works.then((yes) => (yes ? native.apply(this, args) : decodeMp3(this, args[0])));
+};
+
+let compiled;
+
+async function decodeMp3(context, data) {
+  const input = new Uint8Array(data);
+  // minimp3 can read noise out of other formats.
+  const id3 = input[0] === 0x49 && input[1] === 0x44 && input[2] === 0x33;
+  if (!id3 && !(input[0] === 0xff && (input[1] & 0xe0) === 0xe0)) {
+    throw new Error('this browser can only play MP3 files');
+  }
+  compiled ??= fetch(new URL('mp3-decoder.wasm', import.meta.url))
+    .then((response) => response.arrayBuffer())
+    .then(WebAssembly.compile);
+  // One instance per file: the decoder keeps its state in globals.
+  const mp3 = (await WebAssembly.instantiate(await compiled)).exports;
+  mp3.decoder_init();
+  mp3.decoder_set_mp3_data_size(input.length);
+  new Uint8Array(mp3.memory.buffer).set(input, mp3.decoder_mp3_data_offset());
+  // ffmpeg's LAME, which writes the stems, adds an "Info" or "Xing" frame. Like
+  // the browsers' own decoders, drop it and the encoder's and decoder's delay
+  // (1152 + 576 + 529 samples), or the music runs 51 ms behind the lyrics.
+  const start = id3 ? 10 + ((input[6] << 21) | (input[7] << 14) | (input[8] << 7) | input[9]) : 0;
+  const skip = /Info|Xing/.test(String.fromCharCode(...input.subarray(start, start + 200))) ? 2257 : 0;
+  // Seeking to -1 counts the samples of the whole file without decoding it.
+  mp3.decoder_seek(-1);
+  const channels = mp3.decode_results_num_channels();
+  const buffer = context.createBuffer(
+    channels,
+    mp3.decode_results_num_samples() / channels - skip,
+    mp3.decode_results_sampling_rate(),
+  );
+  const out = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c));
+  mp3.decoder_seek(0);
+  for (let at = 0; ; ) {
+    mp3.decoder_decode(2); // seconds per step
+    const length = mp3.decode_results_num_samples() / channels;
+    if (!length) return buffer;
+    const pcm = new Int16Array(mp3.memory.buffer, mp3.decoder_pcm_data_offset());
+    for (let c = 0; c < channels; c++) {
+      // Writes before the start of the array are ignored.
+      for (let i = 0; i < length; i++) out[c][at + i - skip] = pcm[i * channels + c] / 32768;
+    }
+    at += length;
+    await new Promise((resolve) => setTimeout(resolve)); // let the page draw
+  }
+}
 EOF
 
 # Caddy is in front: the adapted web client, and upstream's API behind it on
