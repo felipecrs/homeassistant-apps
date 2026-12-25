@@ -15,8 +15,9 @@ COPY --from=docker.io/library/caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009
 # everything from the root of the host. Copy it out of the binary and make those
 # addresses relative: the client then finds the panel's path from the address of
 # its own script, and Caddy serves this copy. Each count makes the build fail
-# when upstream changes that code. Remove once upstream can be served under a
-# base path.
+# when upstream changes that code.
+# TODO: remove once upstream can be served under a base path (no issue for it
+# yet in https://github.com/rzru/nightingale/issues).
 RUN <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -68,8 +69,8 @@ cat /tmp/js > "$js"
 rm /tmp/js
 EOF
 
-# Caddy is the app's port: the adapted web client, and upstream's API behind it
-# on loopback.
+# Caddy is in front: the adapted web client, and upstream's API behind it on
+# loopback.
 COPY <<'EOF' /etc/caddy/Caddyfile
 {
 	auto_https off
@@ -80,17 +81,7 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	}
 }
 
-:8080 {
-	# Without a mapped port there is no address a phone can use. Answering the
-	# server as if the browser were on loopback makes the app say so, instead of
-	# showing a QR code that leads to Home Assistant. With a port,
-	# NIGHTINGALE_REMOTE_URL wins over this.
-	handle /api/remote {
-		reverse_proxy 127.0.0.1:8081 {
-			header_up Host 127.0.0.1
-			header_up -X-Forwarded-*
-		}
-	}
+(nightingale) {
 	@server path /api/* /media/* /ws
 	handle @server {
 		reverse_proxy 127.0.0.1:8081
@@ -103,32 +94,74 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 		file_server
 	}
 }
+
+# Home Assistant's sidebar. Only the Supervisor may connect: the app has no
+# login of its own.
+:8099 {
+	@outside not remote_ip 172.30.32.2
+	route {
+		respond @outside 403
+		# Without a mapped port there is no address a phone can use. Answering
+		# the server as if the browser were on loopback makes the app say so,
+		# instead of showing a QR code that leads to Home Assistant. With a port,
+		# NIGHTINGALE_REMOTE_URL wins over this.
+		handle /api/remote {
+			reverse_proxy 127.0.0.1:8081 {
+				header_up Host 127.0.0.1
+				header_up -X-Forwarded-*
+			}
+		}
+		import nightingale
+	}
+}
+
+# The optional port, for the phone song queue. Until one is mapped, other apps
+# can't reach it either.
+:8080 {
+	bind {$DIRECT_BIND:127.0.0.1}
+	import nightingale
+}
 EOF
 
 # - Songs come from the karaoke folder of Home Assistant's media.
 # - Upstream installs PyTorch from PyPI, which on Linux is the CUDA build with
 #   gigabytes of NVIDIA libraries. This app uses no GPU, so take the CPU build
 #   (upstream installs with `uv pip`, which reads this).
+# - Don't keep the 0.7 GB of downloads uv caches during the setup.
 ENV NIGHTINGALE_BIND=127.0.0.1:8081 \
     NIGHTINGALE_LIBRARY_PATH=/media/karaoke \
-    UV_TORCH_BACKEND=cpu
+    UV_TORCH_BACKEND=cpu \
+    UV_NO_CACHE=1
 
 COPY --chmod=755 <<'EOF' /run.sh
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p "$NIGHTINGALE_LIBRARY_PATH"
+# The analyses live in Home Assistant's media, so ones made on a faster computer
+# can be copied there, and they stay out of backups. A link, because the setup
+# wizard resets the cache folder in Nightingale's settings.
+cache=/media/karaoke-cache
+mkdir -p "$NIGHTINGALE_LIBRARY_PATH" "$cache"
+if [[ -d /data/cache && ! -L /data/cache ]]; then
+  cp -a /data/cache/. "$cache"
+  rm -rf /data/cache
+fi
+ln -sfn "$cache" /data/cache
 
-# Upstream runs as its own user, but the app's data folder belongs to root.
-find /data ! -user nightingale -exec chown -h nightingale: {} +
+# Upstream runs as its own user, but the app's data folder belongs to root, and
+# so does whatever is copied into the cache.
+find /data "$cache" ! -user nightingale -exec chown -h nightingale: {} +
 
 # The phone queue QR code needs the address of the Home Assistant host. From
 # inside the app, Nightingale only knows the container's. The Supervisor socket
 # is root's, so the web server, which has no login, can't use it.
 supervisor() { curl -fsS -m 10 --unix-socket "$SUPERVISOR_SOCKET" "http://supervisor$1"; }
 ip=$(supervisor /network/info | jq -er 'first(.data.interfaces[] | select(.primary)).ipv4.address[0] | split("/")[0]') || ip=
-port=$(supervisor /addons/self/info | jq -er '.data.network["8080/tcp"]') || port=
-if [[ $ip && $port ]]; then
+port=$(supervisor /addons/self/info | jq -r '.data.network["8080/tcp"]') || port=
+export DIRECT_BIND=0.0.0.0
+if [[ $port == null ]]; then
+  DIRECT_BIND=127.0.0.1
+elif [[ $ip && $port ]]; then
   export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
 fi
 

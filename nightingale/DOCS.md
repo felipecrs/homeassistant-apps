@@ -3,12 +3,12 @@
 Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) takes the vocals out of each song, writes synced lyrics and plays it with a queue that guests add to from their phones.
 
 - Runs the server image of the pinned [Nightingale](https://nightingale.cafe/docs/docker/) release, on the CPU.
-- Opens from Home Assistant's sidebar, for administrators.
+- Opens inside Home Assistant, for administrators.
 - Songs come from the `karaoke` folder of Home Assistant's media.
 
 ## First start
 
-1. Start the app and open **Nightingale** in the sidebar.
+1. Start the app, turn on **Show in sidebar** on its page, and open **Nightingale** in the sidebar.
 2. Run the setup wizard. It downloads ffmpeg, Python, PyTorch and the other tools into the app's data, about 4.5 GB.
 3. The first analysis also downloads the speech and vocal separation models, about 4 GB.
 
@@ -18,7 +18,17 @@ Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) 
 2. In Nightingale, press **Rescan library**.
 3. Analyze a song, then play it.
 
-Analysis runs on the CPU and is slow: with the default settings expect well over half an hour per song on a small PC. The app uses only `media/karaoke`: its security profile blocks the rest of Home Assistant's media.
+Analysis runs on the CPU and is slow: with the default settings expect well over half an hour per song on a small PC. The app uses only `media/karaoke` and `media/karaoke-cache`: its security profile blocks the rest of Home Assistant's media.
+
+## Analyze on a faster computer
+
+Analyses are kept in `media/karaoke-cache`. They are matched to songs by the file's content, so a [second Nightingale](https://nightingale.cafe/docs/library-sources/#sharing-a-cache-between-machines) of the same version on a computer with a graphics card can do the work:
+
+1. Copy the files from its songs cache into `media/karaoke-cache`, and the songs themselves into `media/karaoke`.
+2. Restart the app, so it can also edit and delete the copied files.
+3. Press **Rescan library**. Press it again if songs were new to the app: the first scan only adds them.
+
+**Clear all cache** in the app doesn't delete the files in `media/karaoke-cache`; delete them from the folder.
 
 ## Phone song queue
 
@@ -35,4 +45,4 @@ Browsers only give a page the microphone over HTTPS, so for microphone scoring, 
 
 ## Backups
 
-Backups include your settings, profiles, scores and analyzed songs. They leave out the downloaded tools and models (and your media folder has its own backup option). After restoring, run the setup wizard again.
+App backups include your settings, profiles and scores. They leave out the downloaded tools and models, so run the setup wizard again after restoring. Songs and analyses are in Home Assistant's media, which is backed up only if you select media in your backup settings.

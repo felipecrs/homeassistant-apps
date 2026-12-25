@@ -7,9 +7,10 @@ url: https://github.com/felipecrs/homeassistant-apps/tree/main/nightingale
 arch:
   - amd64
   - aarch64
-# The Dockerfile adapts upstream's web client to run under the sidebar's path.
+# The Dockerfile adapts upstream's web client to run under the sidebar's path,
+# on a port only the Supervisor can use.
 ingress: true
-ingress_port: 8080
+ingress_port: 8099
 # Background videos and images can be large uploads.
 ingress_stream: true
 panel_icon: mdi:microphone-variant
@@ -24,14 +25,15 @@ map:
 # the Supervisor socket, so no token is needed.
 hassio_api: true
 supervisor_api_tcp: false
-watchdog: tcp://[HOST]:[PORT:8080]
+watchdog: tcp://[HOST]:[PORT:8099]
 # The server takes about 13 seconds to stop in the middle of an analysis.
 timeout: 30
 # What the setup downloads again after a restore.
 backup_exclude:
   - "*_nightingale/.cache"
   - "*_nightingale/.local"
-  - "*_nightingale/cache/playable_videos"
+  # The link to media/karaoke-cache.
+  - "*_nightingale/cache"
   - "*_nightingale/models"
   - "*_nightingale/vendor"
   - "*_nightingale/videos"

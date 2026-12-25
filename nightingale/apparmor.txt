@@ -1,8 +1,9 @@
 #include <tunables/global>
 
 # Docker's default profile (github.com/moby/profiles, apparmor/template.go),
-# plus one restriction: of Home Assistant's media, only the karaoke folder can
-# be read. The web UI has no login and can point the library at any folder.
+# plus one restriction: of Home Assistant's media, only the karaoke and
+# karaoke-cache folders can be used. The web UI can point the library at any
+# folder.
 profile nightingale flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
@@ -46,7 +47,8 @@ profile nightingale flags=(attach_disconnected,mediate_deleted) {
   signal (send,receive) peer=*_nightingale,
   ptrace (trace,tracedby,read,readby) peer=*_nightingale,
 
-  # Everything under /media whose first folder or file is not exactly "karaoke".
-  deny /media/{[^k/],k[^a/],ka[^r/],kar[^a/],kara[^o/],karao[^k/],karaok[^e/],karaoke[^/]}*{,/**} rwklx,
-  deny /media/{k,ka,kar,kara,karao,karaok}{,/**} rwklx,
+  # Everything under /media whose first folder or file is not exactly "karaoke"
+  # or "karaoke-cache".
+  deny /media/{[^k/],k[^a/],ka[^r/],kar[^a/],kara[^o/],karao[^k/],karaok[^e/],karaoke[^-/],karaoke-[^c/],karaoke-c[^a/],karaoke-ca[^c/],karaoke-cac[^h/],karaoke-cach[^e/],karaoke-cache[^/]}*{,/**} rwklx,
+  deny /media/{k,ka,kar,kara,karao,karaok,karaoke-,karaoke-c,karaoke-ca,karaoke-cac,karaoke-cach}{,/**} rwklx,
 }
