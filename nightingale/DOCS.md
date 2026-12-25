@@ -2,15 +2,15 @@
 
 Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) takes the vocals out of each song, writes synced lyrics and plays it with a queue that guests add to from their phones.
 
-- Runs the server image of the pinned [Nightingale](https://nightingale.cafe/docs/docker/) release, on the CPU.
+- Runs a build of [Nightingale](https://nightingale.cafe/docs/docker/)'s development version with fixes that are not in a release yet, on the CPU. amd64 only.
 - Opens inside Home Assistant, for administrators.
 - Songs come from the `karaoke` folder of Home Assistant's media.
 
 ## First start
 
 1. Start the app, turn on **Show in sidebar** on its page, and open **Nightingale** in the sidebar.
-2. Run the setup wizard. It downloads ffmpeg, Python, PyTorch and the other tools into the app's data, about 4.5 GB.
-3. The first analysis also downloads the speech and vocal separation models, about 4 GB.
+2. Run the setup wizard. It downloads ffmpeg, Python, PyTorch and the other tools into the app's data, about 4 GB.
+3. The first analysis also downloads the speech and vocal separation models, about 4.5 GB. On Intel processors it also converts the separation model once, which takes a few more minutes.
 
 ## Add songs
 
@@ -18,11 +18,11 @@ Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) 
 2. In Nightingale, press **Rescan library**.
 3. Analyze a song, then play it.
 
-Analysis runs on the CPU and is slow: with the default settings expect well over half an hour per song on a small PC. The app uses only `media/karaoke` and `media/karaoke-cache`: its security profile blocks the rest of Home Assistant's media.
+Analysis runs on the CPU and is slow: expect many minutes per song on a small PC. The app uses only `media/karaoke` and `media/karaoke-cache`: its security profile blocks the rest of Home Assistant's media.
 
 ## Analyze on a faster computer
 
-Analyses are kept in `media/karaoke-cache`. They are matched to songs by the file's content, so a [second Nightingale](https://nightingale.cafe/docs/library-sources/#sharing-a-cache-between-machines) of the same version on a computer with a graphics card can do the work:
+Analyses are kept in `media/karaoke-cache`. They are matched to songs by the file's content, so a [second Nightingale](https://nightingale.cafe/docs/library-sources/#sharing-a-cache-between-machines) 1.5.0 on a computer with a graphics card can do the work:
 
 1. Copy the files from its songs cache into `media/karaoke-cache`, and the songs themselves into `media/karaoke`.
 2. Restart the app, so it can also edit and delete the copied files.
@@ -37,7 +37,11 @@ Guests can browse and queue songs by scanning a QR code. It needs a port, which 
 1. On the app's **Configuration** tab, under **Network**, set a port for `8080/tcp` (upstream uses 64448).
 2. Restart the app, then open the QR code in Nightingale.
 
-**That port has no login.** Anyone who can reach it can use the whole app, settings included. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
+**That port has no login.** Anyone who can reach it can use the whole app, settings and plugins included, and a plugin can run any code inside the app. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
+
+## Video backgrounds
+
+This build has no [Pixabay](https://pixabay.com/) key, so new video backgrounds can't be downloaded. Videos downloaded before still play.
 
 ## Microphones
 

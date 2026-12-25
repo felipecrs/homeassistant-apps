@@ -1,6 +1,13 @@
-# Upstream's server image. Its first launch downloads ffmpeg, uv, Python,
-# PyTorch, WhisperX and Demucs into /data.
-FROM docker.io/razzaru/nightingale:1.5.0@sha256:f0204e78b83d578cec8287fbcdfe069d682c17cf398dfbe0528ad4890c72f699
+# Upstream's development version with four fixes that are not in a release yet,
+# built from https://github.com/felipecrs/nightingale/tree/home. Its setup
+# downloads ffmpeg, uv, Python, PyTorch, WhisperX and Demucs into /data.
+# TODO: go back to razzaru/nightingale once a release includes all of
+# https://github.com/rzru/nightingale/pull/227 (titles from video tags),
+# https://github.com/rzru/nightingale/pull/228 (no timeout on long songs),
+# https://github.com/rzru/nightingale/pull/229 (CUDA out of memory) and
+# https://github.com/rzru/nightingale/pull/230 (OpenVINO), and put aarch64
+# back in config.yaml.
+FROM ghcr.io/felipecrs/nightingale:sha-b7fdeb6@sha256:42a058dac44be7fd90642a59cb01cbeaff29e55a13d2bf602aa4e6173e02dab3
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below).
@@ -59,7 +66,7 @@ replace "$js" 3 '`/assets/' '`${__base}/assets/'
 replace "$js" 1 '//${window.location.host}/ws`' '//${window.location.host}${__base}/ws`'
 # The two routers, the second-screen window and the two checks of the path. The
 # routers keep the trailing slash: Home Assistant answers 404 without it.
-replace "$js" 2 '(qr,{children:' '(qr,{basename:__base+`/`,children:'
+replace "$js" 2 '(Jr,{children:' '(Jr,{basename:__base+`/`,children:'
 replace "$js" 1 '=`/playback?session=1`' '=__base+`/playback?session=1`'
 replace "$js" 1 '===`/q`' '===__base+`/q`'
 replace "$js" 1 'window.location.pathname===`/playback`' 'window.location.pathname===__base+`/playback`'
