@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261225.3
+
+- New optional port, `8082/tcp`, that opens the full app without Home Assistant, such as in a game console's browser. **It has no login and gives full control**, so it is off by default and for your home network only.
+
 ## 1.5.0-dev.20261225.2
 
 - The phone queue port serves only the phone queue.

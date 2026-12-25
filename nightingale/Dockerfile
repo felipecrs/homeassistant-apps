@@ -89,6 +89,16 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 }
 
 (nightingale) {
+	# The phone queue QR code may only show the mapped phone port
+	# (NIGHTINGALE_REMOTE_URL, which wins over this). Without one, answer the
+	# server as if the browser were on loopback, so the app says there is no
+	# address instead of showing a QR code that leads here.
+	handle /api/remote {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up Host 127.0.0.1
+			header_up -X-Forwarded-*
+		}
+	}
 	@server path /api/* /media/* /ws
 	handle @server {
 		reverse_proxy 127.0.0.1:8081
@@ -108,26 +118,33 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	@outside not remote_ip 172.30.32.2
 	route {
 		respond @outside 403
-		# Without a mapped port there is no address a phone can use. Answering
-		# the server as if the browser were on loopback makes the app say so,
-		# instead of showing a QR code that leads to Home Assistant. With a port,
-		# NIGHTINGALE_REMOTE_URL wins over this.
-		handle /api/remote {
-			reverse_proxy 127.0.0.1:8081 {
-				header_up Host 127.0.0.1
-				header_up -X-Forwarded-*
-			}
-		}
 		import nightingale
 	}
 }
 
-# The optional port, for the phone song queue. Until one is mapped, other apps
+# An optional port for the whole app, without a login. Until one is mapped, other
+# apps can't reach it either.
+:8082 {
+	bind {$APP_BIND:127.0.0.1}
+	# Any web page can send a plain POST to a home address, and upstream runs
+	# commands such as clear_all from one. The app's own pages send JSON, which a
+	# browser does not let another site send. Uploads check their origin upstream.
+	@forged {
+		path /api/cmd/*
+		not header Content-Type application/json
+	}
+	route {
+		respond @forged 415
+		import nightingale
+	}
+}
+
+# An optional port, for the phone song queue. Until one is mapped, other apps
 # can't reach it either. It serves only the queue page, the commands upstream's
 # remote_router allows (REMOTE_COMMANDS) and cover images, as that router does:
 # https://github.com/felipecrs/nightingale/tree/b7fdeb6/client/src-server/src
 :8080 {
-	bind {$DIRECT_BIND:127.0.0.1}
+	bind {$PHONE_BIND:127.0.0.1}
 	# Matched on the whole decoded path, so nothing else can hide in it.
 	@command {
 		method POST
@@ -193,13 +210,19 @@ find /data "$cache" ! -user nightingale -exec chown -h nightingale: {} +
 # is root's, so the web server, which has no login, can't use it.
 supervisor() { curl -fsS -m 10 --unix-socket "$SUPERVISOR_SOCKET" "http://supervisor$1"; }
 ip=$(supervisor /network/info | jq -er 'first(.data.interfaces[] | select(.primary)).ipv4.address[0] | split("/")[0]') || ip=
-port=$(supervisor /addons/self/info | jq -r '.data.network["8080/tcp"]') || port=
-export DIRECT_BIND=127.0.0.1
-if [[ $port && $port != null ]]; then
-  DIRECT_BIND=0.0.0.0
+info=$(supervisor /addons/self/info) || info=
+# The host port mapped to a port of the app, or nothing.
+mapped() { jq -r --arg port "$1/tcp" '.data.network[$port] // empty' <<<"$info"; }
+port=$(mapped 8080) || port=
+export PHONE_BIND=127.0.0.1 APP_BIND=127.0.0.1
+if [[ $port ]]; then
+  PHONE_BIND=0.0.0.0
   if [[ $ip ]]; then
     export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
   fi
+fi
+if [[ $(mapped 8082) ]]; then
+  APP_BIND=0.0.0.0
 fi
 
 run_as=(setpriv --reuid=nightingale --regid=nightingale --init-groups)

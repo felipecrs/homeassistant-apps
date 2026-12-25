@@ -3,7 +3,7 @@
 Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) takes the vocals out of each song, writes synced lyrics and plays it with a queue that guests add to from their phones.
 
 - Runs a build of [Nightingale](https://nightingale.cafe/docs/docker/)'s development version with fixes that are not in a release yet, on the CPU. amd64 only.
-- Opens inside Home Assistant, for administrators.
+- Opens inside Home Assistant, for administrators, or on an optional port without a login.
 - Songs come from the `karaoke` folder of Home Assistant's media.
 
 ## First start
@@ -38,6 +38,17 @@ Guests can browse and queue songs by scanning a QR code. It needs a port, which 
 2. Restart the app, then open the QR code in Nightingale.
 
 **That port has no login.** It serves only the phone queue: anyone who can reach it can browse your songs, queue them and control playback. Keep it on your home network: don't publish it through a tunnel or a public reverse proxy.
+
+## Full app without a login
+
+To use all of Nightingale where you can't or don't want to sign in to Home Assistant, such as in a game console's browser:
+
+1. On the app's **Configuration** tab, under **Network**, set a port for `8082/tcp`.
+2. Restart the app, then open `http://<your Home Assistant address>:<that port>`.
+
+**That port has no login and gives full control:** anyone who can reach it can play and edit your library, delete analyses and downloaded models, and change the settings. Use it on your home network only: don't forward it on your router or publish it through a tunnel or a public reverse proxy.
+
+A reverse proxy that only your home network can reach can give it an HTTPS name. Another app reaches it at `http://72547810-nightingale:8082`, once the port is set.
 
 ## Video backgrounds
 
