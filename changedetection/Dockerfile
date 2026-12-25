@@ -1,6 +1,6 @@
-# Upstream's dev build (0.71.1 + newer commits), pinned by digest so builds are
+# Upstream's dev build (0.71.5 + newer commits), pinned by digest so builds are
 # reproducible. To update: pick the new digest and bump `version` in config.yaml.
-FROM ghcr.io/dgtlmoon/changedetection.io:dev@sha256:7b333736733df6f597e3bbb2f8db6ac36f559276982b9294e568b49923d65245
+FROM ghcr.io/dgtlmoon/changedetection.io:dev@sha256:0c3a7f65f9d4945a1845e0707eee0a63cfc6312668e5aa311458ee0c5b38006d
 
 # The system libraries a Chromium-based browser needs, for plugins that bring
 # their own browser. They are the dependencies of Debian's chromium package
@@ -35,29 +35,26 @@ assert source.count(old) == 1, "upstream changed capture_full_page_async: review
 path.write_text(source.replace(old, new))
 PY
 
-# changedetection takes its cookie path from X-Forwarded-Prefix on every request
-# that carries one and never resets it, so a single visit through the Home
-# Assistant panel (Home Assistant sends the ingress path in that header) scopes
-# the login cookie to the panel path for every later response too. Signing in
-# from a name or port the app is served on directly then fails with "The CSRF
-# session token is missing". Apply the prefix per request, as the header does.
-# Remove this once upstream stops keeping the value from a previous request.
+# Since 0.71.4, changedetection only resolves a plugin fetcher whose name starts
+# with "html_". The Camoufox plugin registers "extra_browser_camoufox", so its
+# watches fell back to the plain HTTP client without any error. Accept every
+# registered plugin fetcher again, as 0.71.3 did.
+# TODO: remove once changedetection or the Camoufox plugin
+# (github.com/alexferrari88/changedetection.io-camoufox) fixes this. No issue
+# is filed yet.
 RUN python - <<'PY'
 import pathlib
-path = pathlib.Path("/app/changedetectionio/flask_app.py")
+path = pathlib.Path("/app/changedetectionio/content_fetchers/__init__.py")
 source = path.read_text()
-old = (
-    "        if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:\n"
-    "            app.config['REMEMBER_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']\n"
-    "            app.config['SESSION_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']\n"
-)
-new = old + (
-    "        else:\n"
-    "            app.config['REMEMBER_COOKIE_PATH'] = '/'\n"
-    "            app.config['SESSION_COOKIE_PATH'] = '/'\n"
-)
-assert source.count(old) == 1, "upstream changed before_request_handle_cookie_x_settings: review the cookie path patch"
-path.write_text(source.replace(old, new))
+for old, new in (
+    ("    if not backend_name or not backend_name.startswith('html_'):\n",
+     "    if not backend_name or not (backend_name.startswith('html_') or backend_name in _plugin_fetchers):\n"),
+    ("    if backend_name.startswith('extra_browser_'):\n",
+     "    if backend_name.startswith('extra_browser_') and backend_name not in _plugin_fetchers:\n"),
+):
+    assert source.count(old) == 1, "upstream changed the fetcher lookup: review the plugin fetcher patch"
+    source = source.replace(old, new)
+path.write_text(source)
 PY
 
 # Export the "env_vars" option as environment variables, then hand over to

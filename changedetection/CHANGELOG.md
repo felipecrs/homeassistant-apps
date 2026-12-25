@@ -1,3 +1,11 @@
+## 0.71.5-dev.20261225.1
+
+- **Breaking:** a proxy or browser added in Settings may no longer be at a private (local network) address, and `ftp://` addresses can no longer be watched by default.
+- Upgraded to upstream 0.71.5 (plus the commits since, up to 2026-12-25). It brings many security fixes, a limit on repeated wrong passwords, "Log out all sessions", monitors pinned to the top of the list, groups that can set the processor, and a 5 minute limit for checks that never finish.
+- The image is now based on Debian 13 and Python 3.13. Plugins in `EXTRA_PACKAGES` are installed again for that Python on the first start.
+- Camoufox monitors keep using Camoufox. Since 0.71.4, changedetection no longer recognizes the plugin and fetches them with the plain HTTP client without any error, so the app patches that.
+- The sign-in fix of 0.71.1-dev.20261206.2 is now part of changedetection itself, so the app no longer patches it.
+
 ## 0.71.1-dev.20261206.2
 
 - Fixed "Bad Request: The CSRF session token is missing" when signing in from the public hostname after the app had been opened from the Home Assistant panel. changedetection kept the panel's ingress path as its cookie path for every later request, so the browser never sent the cookie back to the public hostname. It now uses the panel path only on requests that carry it. The build fails if a new upstream version changes that code.
