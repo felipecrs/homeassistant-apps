@@ -158,11 +158,12 @@ find /data "$cache" ! -user nightingale -exec chown -h nightingale: {} +
 supervisor() { curl -fsS -m 10 --unix-socket "$SUPERVISOR_SOCKET" "http://supervisor$1"; }
 ip=$(supervisor /network/info | jq -er 'first(.data.interfaces[] | select(.primary)).ipv4.address[0] | split("/")[0]') || ip=
 port=$(supervisor /addons/self/info | jq -r '.data.network["8080/tcp"]') || port=
-export DIRECT_BIND=0.0.0.0
-if [[ $port == null ]]; then
-  DIRECT_BIND=127.0.0.1
-elif [[ $ip && $port ]]; then
-  export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
+export DIRECT_BIND=127.0.0.1
+if [[ $port && $port != null ]]; then
+  DIRECT_BIND=0.0.0.0
+  if [[ $ip ]]; then
+    export NIGHTINGALE_REMOTE_URL="http://$ip:$port"
+  fi
 fi
 
 run_as=(setpriv --reuid=nightingale --regid=nightingale --init-groups)

@@ -26,9 +26,9 @@ Analyses are kept in `media/karaoke-cache`. They are matched to songs by the fil
 
 1. Copy the files from its songs cache into `media/karaoke-cache`, and the songs themselves into `media/karaoke`.
 2. Restart the app, so it can also edit and delete the copied files.
-3. Press **Rescan library**. Press it again if songs were new to the app: the first scan only adds them.
+3. Press **Rescan library**.
 
-**Clear all cache** in the app doesn't delete the files in `media/karaoke-cache`; delete them from the folder.
+To delete an analysis, use **Delete cache** on the song (or in the library's bulk actions menu) instead of deleting files from the folder: otherwise the app still lists the song as analyzed, and it won't play. **Clear all cache** leaves the analyses alone.
 
 ## Phone song queue
 
@@ -45,4 +45,4 @@ Browsers only give a page the microphone over HTTPS, so for microphone scoring, 
 
 ## Backups
 
-App backups include your settings, profiles and scores. They leave out the downloaded tools and models, so run the setup wizard again after restoring. Songs and analyses are in Home Assistant's media, which is backed up only if you select media in your backup settings.
+App backups include your settings, profiles and scores. They leave out the downloaded tools and models, so run the setup wizard again after restoring. Songs and analyses are in Home Assistant's media, which is backed up only if you select media in your backup settings. If you restore without them, use **Delete cache** on the affected songs, then analyze them again.
