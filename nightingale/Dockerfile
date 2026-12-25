@@ -159,6 +159,8 @@ EOF
 # - Upstream installs PyTorch from PyPI, which on Linux is the CUDA build with
 #   gigabytes of NVIDIA libraries. This app uses no GPU, so take the CPU build
 #   (upstream installs with `uv pip`, which reads this).
+#   TODO: drop UV_TORCH_BACKEND once a release includes
+#   https://github.com/rzru/nightingale/pull/231
 # - Don't keep the 0.7 GB of downloads uv caches during the setup.
 ENV NIGHTINGALE_BIND=127.0.0.1:8081 \
     NIGHTINGALE_LIBRARY_PATH=/media/karaoke \
