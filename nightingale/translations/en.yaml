@@ -1,0 +1,2 @@
+network:
+  8080/tcp: Web interface and phone song queue

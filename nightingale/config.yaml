@@ -1,0 +1,32 @@
+name: Nightingale
+# Upstream version and our own revision. Bump it on every change to this app.
+version: "1.5.0.1"
+slug: nightingale
+description: Karaoke from your own music library, with the vocals removed and synced lyrics
+url: https://github.com/felipecrs/homeassistant-apps/tree/main/nightingale
+arch:
+  - amd64
+  - aarch64
+# No ingress: the web client calls paths from the root of the host (/api/cmd,
+# /api/asset, /ws), so it breaks under Home Assistant's panel path. It is reached
+# on its own port, and has no login: anyone who reaches the port can use it.
+# TODO: use ingress once upstream can be served under a base path (there is no upstream issue for it yet).
+webui: http://[HOST]:[PORT:8080]
+ports:
+  8080/tcp: 64448
+map:
+  - type: media
+    read_only: false
+# Reads the host's address and the mapped port for the phone queue QR code, over
+# the Supervisor socket, so no token is needed.
+hassio_api: true
+supervisor_api_tcp: false
+watchdog: tcp://[HOST]:[PORT:8080]
+# What the setup downloads again after a restore.
+backup_exclude:
+  - "*_nightingale/.cache"
+  - "*_nightingale/.local"
+  - "*_nightingale/cache/playable_videos"
+  - "*_nightingale/models"
+  - "*_nightingale/vendor"
+  - "*_nightingale/videos"
