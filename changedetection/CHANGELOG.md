@@ -1,3 +1,7 @@
+## 0.71.5-dev.20261225.3
+
+- Backups leave out `/data/cache` and CloakBrowser's browser builds in `/data/cloakbrowser`, which are downloaded again when missing. This applies if `XDG_CACHE_HOME` and `CLOAKBROWSER_CACHE_DIR` point there, as the documentation describes. After a restore, the first checks with those browsers take longer.
+
 ## 0.71.5-dev.20261225.2
 
 - No change in behavior. The problem behind the Camoufox patch is now [reported to changedetection](https://github.com/dgtlmoon/changedetection.io/issues/5100).

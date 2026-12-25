@@ -29,3 +29,9 @@ plugins that bring their own browser. The browser itself is not included.
 Anything a plugin downloads is lost when the app is rebuilt, unless it is stored
 under `/data` (private to the app) or `/config` (the app's config folder). Point
 the plugin at one of them with an environment variable.
+
+For downloaded browsers, set `XDG_CACHE_HOME` to `/data/cache` (Camoufox and
+other caches) and `CLOAKBROWSER_CACHE_DIR` to `/data/cloakbrowser`. Backups leave
+out `/data/cache` and CloakBrowser's browser builds, which are downloaded again
+when missing, so the first checks after a restore take longer. A CloakBrowser
+license key saved in `/data/cloakbrowser` stays in the backup.
