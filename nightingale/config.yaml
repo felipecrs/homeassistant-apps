@@ -1,7 +1,7 @@
 name: Nightingale
 # Upstream version, the date of the pinned dev image in the Dockerfile, and our
 # own revision. Bump it on every change to this app.
-version: "1.5.0-dev.20261225.7"
+version: "1.5.0-dev.20261225.8"
 slug: nightingale
 description: Karaoke from your own music library, with the vocals removed and synced lyrics
 url: https://github.com/felipecrs/homeassistant-apps/tree/main/nightingale

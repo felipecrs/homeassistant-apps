@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261225.8
+
+- Lyrics are no longer downloaded from [LRCLIB](https://lrclib.net/): every analysis transcribes them from the audio, and the lyrics editor's **LRCLIB matches** stay empty. Songs already analyzed keep their lyrics until you use **Force transcribe** on them.
+
 ## 1.5.0-dev.20261225.7
 
 - A temporary sound test page at `/audio-test.html`, to find where BrowserPS5 loses the sound of a song. Its button results go to the app's log. The page goes away once the cause is found.
