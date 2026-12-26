@@ -1,0 +1,37 @@
+name: ROMarr
+# Upstream version and our own revision. Bump it on every change to this app.
+version: "1.31.1.1"
+slug: romarr
+description: The *arr for games — request a title, ROMarr searches your indexers and files the ROM into your library
+url: https://github.com/felipecrs/homeassistant-apps/tree/main/romarr
+arch:
+  - amd64
+  - aarch64
+  - armv7
+# The image's entrypoint drops to PUID:PGID itself; Docker's init stays the
+# default so stop signals and reaped children keep working around it.
+map:
+  - type: media
+    read_only: false
+  - type: share
+    read_only: false
+# Running as the mapped container network instead of a Supervisor app port is
+# not needed; 6868 is the upstream default. The web UI is not served under the
+# sidebar's path (no X-Forwarded-Prefix support), so ingress stays off.
+ports:
+  6868/tcp: 6868
+ports_description:
+  6868/tcp: Web interface (open it directly; ROMarr has no sidebar panel)
+watchdog: tcp://[HOST]:[PORT:6868]
+options:
+  romarr_password: ""
+  prowlarr_url: ""
+  prowlarr_api_key: ""
+  library_kind: folder
+  library_path: /media/roms
+schema:
+  romarr_password: password
+  prowlarr_url: str?
+  prowlarr_api_key: password?
+  library_kind: list(romm|gaseous|retrom|folder)?
+  library_path: str?

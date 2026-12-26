@@ -1,0 +1,18 @@
+configuration:
+  romarr_password:
+    name: Password
+    description: Password for the ROMarr web interface. Set it before starting: an install without one is claimed by the first visitor.
+  prowlarr_url:
+    name: Prowlarr URL
+    description: Address of Prowlarr, for example http://a0d7b954-prowlarr:9696 (the official Prowlarr app).
+  prowlarr_api_key:
+    name: Prowlarr API key
+    description: Prowlarr's API key, from Prowlarr's Settings page.
+  library_kind:
+    name: Library type
+    description: Which library server to import into. folder writes plain folders for an emulator frontend.
+  library_path:
+    name: Library path
+    description: The folder ROMarr files ROMs into, as this app sees it, for example /media/romm/library or /media/roms.
+network:
+  6868/tcp: Web interface
