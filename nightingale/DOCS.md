@@ -20,11 +20,17 @@ Karaoke from your own music. [Nightingale](https://github.com/rzru/nightingale) 
 
 Analysis runs on the CPU and is slow: expect many minutes per song on a small PC. The app uses only `media/karaoke` and `media/karaoke-cache`: its security profile blocks the rest of Home Assistant's media.
 
+## Lyrics
+
+The app transcribes the lyrics from the audio. It never downloads them from [LRCLIB](https://lrclib.net/), so the **LRCLIB matches** in the lyrics editor stay empty.
+
+Songs analyzed by an earlier version of this app keep their downloaded lyrics. To replace them, use **Force transcribe** on the song; **Realign** keeps the current words.
+
 ## Analyze on a faster computer
 
 Analyses are kept in `media/karaoke-cache`. They are matched to songs by the file's content, so a [second Nightingale](https://nightingale.cafe/docs/library-sources/#sharing-a-cache-between-machines) 1.5.0 on a computer with a graphics card can do the work:
 
-1. Copy the files from its songs cache into `media/karaoke-cache`, and the songs themselves into `media/karaoke`.
+1. Copy the files from its songs cache into `media/karaoke-cache`, and the songs themselves into `media/karaoke`. That Nightingale still downloads lyrics: use **Force transcribe** there to avoid it.
 2. Restart the app, so it can also edit and delete the copied files.
 3. Press **Rescan library**.
 

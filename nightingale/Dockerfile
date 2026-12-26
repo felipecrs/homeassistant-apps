@@ -435,6 +435,15 @@ COPY --chmod=755 <<'EOF' /run.sh
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Lyrics downloaded from LRCLIB (https://lrclib.net) were badly out of sync, so
+# never reach it: every analysis transcribes the audio, and the lyrics editor's
+# search finds nothing. The server does both through one function, which takes a
+# failed request as no results.
+# TODO: remove once Nightingale has a setting to turn LRCLIB off (no issue for
+# it yet in https://github.com/rzru/nightingale/issues).
+block='127.0.0.1 lrclib.net'
+grep -qxF "$block" /etc/hosts || echo "$block" >>/etc/hosts
+
 # The analyses live in Home Assistant's media, so ones made on a faster computer
 # can be copied there, and they stay out of backups. A link, because the setup
 # wizard resets the cache folder in Nightingale's settings.
