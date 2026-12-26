@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261226.5
+
+- The microphone menus [no longer show a long ID code](https://github.com/felipecrs/nightingale/commit/3bdd268) for a saved microphone they can't list, such as over plain HTTP. They say **Saved microphone (not available here)**.
+
 ## 1.5.0-dev.20261226.4
 
 - **Turn mic monitoring on again if you had it on.** The switch that plays your mic through the speakers now belongs to each device and starts off, so turning it on in one place no longer makes phones and other devices play their mics too.

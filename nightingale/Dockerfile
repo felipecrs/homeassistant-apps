@@ -10,11 +10,12 @@
 # https://github.com/rzru/nightingale/pull/234 (no Whisper prompt in lyrics),
 # https://github.com/rzru/nightingale/pull/235 (cover art for video thumbnails),
 # https://github.com/rzru/nightingale/pull/237 (line-timed lyrics), the
-# microphone menu fix (https://github.com/felipecrs/nightingale/commit/0df7482)
-# and the mic monitor, latency per mic and scoring timing
+# microphone menu fixes (https://github.com/felipecrs/nightingale/commit/0df7482
+# and https://github.com/felipecrs/nightingale/commit/3bdd268) and the mic
+# monitor, latency per mic and scoring timing
 # (https://github.com/felipecrs/nightingale/commit/f7df594), which have no
 # upstream pull request yet, and put aarch64 back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-57106ab@sha256:572a014ae546a9558f86c849c7d22e34bece45abe9f9a181c497a6f1b7e9f988
+FROM ghcr.io/felipecrs/nightingale:sha-6c9324e@sha256:872ecef14929c32f9733e5e2229b3c189c8239275a56d92b2d3b09882373b2e8
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below).
