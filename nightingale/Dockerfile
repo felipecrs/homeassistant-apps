@@ -6,12 +6,14 @@
 # https://github.com/rzru/nightingale/pull/228 (no timeout on long songs),
 # https://github.com/rzru/nightingale/pull/229 (CUDA out of memory),
 # https://github.com/rzru/nightingale/pull/230 (OpenVINO),
+# https://github.com/rzru/nightingale/pull/232 (folder settings in save_config),
 # https://github.com/rzru/nightingale/pull/234 (no Whisper prompt in lyrics),
-# https://github.com/rzru/nightingale/pull/235 (cover art for video thumbnails)
-# and the save_config change, which has no upstream pull request yet
-# (https://github.com/felipecrs/nightingale/commit/184f18c), and put aarch64
+# https://github.com/rzru/nightingale/pull/235 (cover art for video thumbnails),
+# https://github.com/rzru/nightingale/pull/237 (line-timed lyrics) and the
+# microphone menu fix, which has no upstream pull request yet
+# (https://github.com/felipecrs/nightingale/commit/0df7482), and put aarch64
 # back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-3d021d1@sha256:f98f892c4aa6ab86d374c5beba5dd5f105d3d1980a80fbcd1ecbaed0e5c60b07
+FROM ghcr.io/felipecrs/nightingale:sha-dacf3ad@sha256:6397cf11f67b89d0b92f9d8cb542151b6ed0c3cfc08b229f841fa7d61d805fe2
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below). lame only makes the tone for the
@@ -436,15 +438,6 @@ ENV NIGHTINGALE_BIND=127.0.0.1:8081 \
 COPY --chmod=755 <<'EOF' /run.sh
 #!/usr/bin/env bash
 set -euo pipefail
-
-# Lyrics downloaded from LRCLIB (https://lrclib.net) were badly out of sync, so
-# never reach it: every analysis transcribes the audio, and the lyrics editor's
-# search finds nothing. The server does both through one function, which takes a
-# failed request as no results.
-# TODO: remove once Nightingale has a setting to turn LRCLIB off (no issue for
-# it yet in https://github.com/rzru/nightingale/issues).
-block='127.0.0.1 lrclib.net'
-grep -qxF "$block" /etc/hosts || echo "$block" >>/etc/hosts
 
 # The analyses live in Home Assistant's media, so ones made on a faster computer
 # can be copied there, and they stay out of backups. A link, because the setup

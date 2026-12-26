@@ -1,11 +1,13 @@
+## 1.5.0-dev.20261226.2
+
+- Lyrics are downloaded from [LRCLIB](https://lrclib.net/) again when it has the song. Songs analyzed while the app blocked it keep their transcribed lyrics until you use **Refetch lyrics & align** on them.
+- Lyrics saved with line timings (LRC) [no longer go out of sync](https://github.com/rzru/nightingale/pull/237) after a line with two sentences in it. Use **Realign** on a song to fix it.
+- The microphone menu during a song and in the multiplayer setup [shows the microphone in use](https://github.com/felipecrs/nightingale/commit/0df7482) instead of staying empty.
+
 ## 1.5.0-dev.20261226.1
 
 - Transcribed lyrics [no longer pick up](https://github.com/rzru/nightingale/pull/234) lines such as "No annotations or descriptions. Go." or rows of dots. To fix a song analyzed before, use **Force transcribe** on it.
 - Videos with [embedded cover art](https://github.com/rzru/nightingale/pull/235) show it in the library instead of their first frame. For videos already in the library, use **Refresh metadata**.
-
-## 1.5.0-dev.20261225.8
-
-- Lyrics are no longer downloaded from [LRCLIB](https://lrclib.net/): every analysis transcribes them from the audio, and the lyrics editor's **LRCLIB matches** stay empty. Songs already analyzed keep their lyrics until you use **Force transcribe** on them.
 
 ## 1.5.0-dev.20261225.7
 
