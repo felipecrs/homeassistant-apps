@@ -35,30 +35,6 @@ assert source.count(old) == 1, "upstream changed capture_full_page_async: review
 path.write_text(source.replace(old, new))
 PY
 
-# Since 0.71.4, changedetection only resolves a plugin fetcher whose name starts
-# with "html_". The Camoufox plugin registers "extra_browser_camoufox", so its
-# watches fell back to the plain HTTP client without any error. Accept every
-# registered plugin fetcher again, as 0.71.3 did.
-# TODO: remove once changedetection accepts plugin names without "html_" again
-# (https://github.com/dgtlmoon/changedetection.io/issues/5100), or once the
-# Camoufox plugin (github.com/alexferrari88/changedetection.io-camoufox) renames
-# its fetcher to html_camoufox and the watches are switched to that name.
-# Upstream only showing an error on the watch is not enough to drop this.
-RUN python - <<'PY'
-import pathlib
-path = pathlib.Path("/app/changedetectionio/content_fetchers/__init__.py")
-source = path.read_text()
-for old, new in (
-    ("    if not backend_name or not backend_name.startswith('html_'):\n",
-     "    if not backend_name or not (backend_name.startswith('html_') or backend_name in _plugin_fetchers):\n"),
-    ("    if backend_name.startswith('extra_browser_'):\n",
-     "    if backend_name.startswith('extra_browser_') and backend_name not in _plugin_fetchers:\n"),
-):
-    assert source.count(old) == 1, "upstream changed the fetcher lookup: review the plugin fetcher patch"
-    source = source.replace(old, new)
-path.write_text(source)
-PY
-
 # Export the "env_vars" option as environment variables, then hand over to
 # upstream's entrypoint. The datastore is the app's /config folder.
 COPY --chmod=755 <<'EOF' /run.sh

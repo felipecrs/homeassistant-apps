@@ -1,3 +1,8 @@
+## 0.71.5-dev.20261225.4
+
+- **Breaking:** the old Camoufox plugin no longer works, because the patch that kept it going is gone. Switch to [Camoucat](https://github.com/felipecrs/changedetection.io-camoucat#readme): replace the plugin in `EXTRA_PACKAGES`, then choose **Camoucat - stealth Firefox** in Settings, and in any group or monitor that named Camoufox. Anything left on Camoufox is fetched without a browser and shows no error.
+- The first check with Camoucat downloads its browser, about 2.5 GB on disk. Let one monitor finish it before the others run.
+
 ## 0.71.5-dev.20261225.3
 
 - Backups leave out `/data/cache` and CloakBrowser's browser builds in `/data/cloakbrowser`, which are downloaded again when missing. This applies if `XDG_CACHE_HOME` and `CLOAKBROWSER_CACHE_DIR` point there, as the documentation describes. After a restore, the first checks with those browsers take longer.
