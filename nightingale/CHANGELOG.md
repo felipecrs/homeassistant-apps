@@ -1,3 +1,9 @@
+## 1.5.0-dev.20261226.4
+
+- **Turn mic monitoring on again if you had it on.** The switch that plays your mic through the speakers now belongs to each device and starts off, so turning it on in one place no longer makes phones and other devices play their mics too.
+- The phone remote's **Monitoring** button still switches it on the device that is playing, during a solo song.
+- The temporary sound test page at `/audio-test.html` is gone. The silent songs in BrowserPS5 come from a bug in the browser itself.
+
 ## 1.5.0-dev.20261226.3
 
 - Your microphone can [play through the speakers](https://github.com/felipecrs/nightingale/commit/f7df594) on every screen, so you can sing through a sound system. Turn it on with the mic button at the top of the sidebar. If you already had mic monitoring on, you'll now hear yourself in the menus too. The switch is shared by every device that opens the app.
