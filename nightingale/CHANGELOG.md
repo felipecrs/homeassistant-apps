@@ -1,3 +1,8 @@
+## 1.5.0-dev.20261225.8
+
+- In BrowserPS5, songs now play through audio elements, because Web Audio loses its sound there, and they no longer wait to be decoded. Not tried on a console yet. Other browsers are unchanged.
+- The sound test page and the app's own MP3 decoder are gone.
+
 ## 1.5.0-dev.20261225.7
 
 - A temporary sound test page at `/audio-test.html`, to find where BrowserPS5 loses the sound of a song. Its button results go to the app's log. The page goes away once the cause is found.

@@ -45,11 +45,9 @@ Run the setup and install plugins inside Home Assistant: the port refuses both, 
 
 ## PlayStation 5 browser
 
-[BrowserPS5](https://github.com/ramalhoboss/BrowserPS5) can't decode audio itself, so a song loaded forever there. Where the browser's decoder never answers, the app now decodes the MP3 with [minimp3](https://github.com/lieff/minimp3) ([CC0](https://github.com/lieff/minimp3/blob/master/LICENSE)), built to WebAssembly by [minimp3-wasm](https://github.com/bashi/minimp3-wasm) ([Apache-2.0](https://github.com/bashi/minimp3-wasm/blob/HEAD/LICENSE)). Other browsers use their own decoder.
+Web Audio loses its sound in [BrowserPS5](https://github.com/ramalhoboss/BrowserPS5), so there the app plays songs through the browser's audio elements instead, and the app's log says what they do. Keep **Autoplay** on in BrowserPS5's settings, as it is by default. This has not been tried on a console yet.
 
-BrowserPS5 still plays songs without sound. To find out where the sound is lost, open `http://<your Home Assistant address>:<that port>/audio-test.html` in it, press each button and note the numbers you can hear. The results also go to the app's log. The page is temporary and goes away once the cause is found.
-
-Only MP3 plays there: a song that plays its own file, such as an UltraStar song or one without separated vocals, needs that file to be an MP3.
+The app tells BrowserPS5 apart by its lack of WebRTC. A browser with WebRTC turned off gets the same player, and microphones don't work with it.
 
 ## Video backgrounds
 
