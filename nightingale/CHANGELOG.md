@@ -1,3 +1,10 @@
+## 1.5.0-dev.20261226.3
+
+- Your microphone can [play through the speakers](https://github.com/felipecrs/nightingale/commit/f7df594) on every screen, so you can sing through a sound system. Turn it on with the mic button at the top of the sidebar. If you already had mic monitoring on, you'll now hear yourself in the menus too. The switch is shared by every device that opens the app.
+- Scoring now lines your voice up with the part of the song you were singing, so notes sung on time count fully. If you raised **Mic latency compensation** by hand to score better, use **Measure latency** again.
+- Each microphone keeps its own latency compensation, and the test now plays five beeps and keeps the middle result. A mic you have not measured uses your old value.
+- You can also add reverb, set a volume per microphone, and turn on echo cancellation or noise suppression. Your mic is turned down if it starts to howl.
+
 ## 1.5.0-dev.20261226.2
 
 - Lyrics are downloaded from [LRCLIB](https://lrclib.net/) again when it has the song. Songs analyzed while the app blocked it keep their transcribed lyrics until you use **Refetch lyrics & align** on them.
