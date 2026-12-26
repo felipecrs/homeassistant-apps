@@ -1,3 +1,8 @@
+## 1.5.0-dev.20261226.1
+
+- Transcribed lyrics [no longer pick up](https://github.com/rzru/nightingale/pull/234) lines such as "No annotations or descriptions. Go." or rows of dots. To fix a song analyzed before, use **Force transcribe** on it.
+- Videos with [embedded cover art](https://github.com/rzru/nightingale/pull/235) show it in the library instead of their first frame. For videos already in the library, use **Refresh metadata**.
+
 ## 1.5.0-dev.20261225.8
 
 - Lyrics are no longer downloaded from [LRCLIB](https://lrclib.net/): every analysis transcribes them from the audio, and the lyrics editor's **LRCLIB matches** stay empty. Songs already analyzed keep their lyrics until you use **Force transcribe** on them.

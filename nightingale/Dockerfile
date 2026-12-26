@@ -5,11 +5,13 @@
 # https://github.com/rzru/nightingale/pull/227 (titles from video tags),
 # https://github.com/rzru/nightingale/pull/228 (no timeout on long songs),
 # https://github.com/rzru/nightingale/pull/229 (CUDA out of memory),
-# https://github.com/rzru/nightingale/pull/230 (OpenVINO) and the save_config
-# change, which has no upstream pull request yet
+# https://github.com/rzru/nightingale/pull/230 (OpenVINO),
+# https://github.com/rzru/nightingale/pull/234 (no Whisper prompt in lyrics),
+# https://github.com/rzru/nightingale/pull/235 (cover art for video thumbnails)
+# and the save_config change, which has no upstream pull request yet
 # (https://github.com/felipecrs/nightingale/commit/184f18c), and put aarch64
 # back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-624a2f9@sha256:e714c47077a15d4c769481ec2c04cc016fa9872da634c37c50f037efc3da2a4c
+FROM ghcr.io/felipecrs/nightingale:sha-3d021d1@sha256:f98f892c4aa6ab86d374c5beba5dd5f105d3d1980a80fbcd1ecbaed0e5c60b07
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below). lame only makes the tone for the
