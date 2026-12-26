@@ -1,0 +1,18 @@
+configuration:
+  torbox_api_token:
+    name: TorBox API token
+    description: API token from your TorBox account settings.
+  qbit_password:
+    name: qBittorrent password
+    description: Password the *arr apps use to log in to the qBittorrent-compatible API, with username admin.
+  sab_api_key:
+    name: SABnzbd API key
+    description: API key the *arr apps use with the SABnzbd-compatible API.
+  data_root:
+    name: Data folder
+    description: Folder where TorBoxarr stages and leaves completed downloads. Must be writable and under /media so other apps see the files.
+  log_level:
+    name: Log level
+    description: How much TorBoxarr logs.
+network:
+  8085/tcp: qBittorrent and SABnzbd API
