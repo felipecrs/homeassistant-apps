@@ -15,7 +15,7 @@
 # monitor, latency per mic and scoring timing
 # (https://github.com/felipecrs/nightingale/commit/f7df594), which have no
 # upstream pull request yet, and put aarch64 back in config.yaml.
-FROM ghcr.io/felipecrs/nightingale:sha-6c9324e@sha256:872ecef14929c32f9733e5e2229b3c189c8239275a56d92b2d3b09882373b2e8
+FROM ghcr.io/felipecrs/nightingale:sha-53dea1a@sha256:676f767a4f1e541773669b7a2a9b8782a5aaffda0fbc86e144059a6c995ad63b
 
 # curl and jq ask the Supervisor for the address the phone QR code should show
 # (curl also copies the web client out below).
@@ -37,7 +37,7 @@ RUN <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
-NIGHTINGALE_BIND=127.0.0.1:8081 NIGHTINGALE_DATA_PATH=/tmp/data HOME=/tmp/data \
+NIGHTINGALE_BIND=127.0.0.1:8081 NIGHTINGALE_DATA_PATH= HOME=/tmp/data \
   NIGHTINGALE_LIBRARY_PATH= nightingale &
 server=$!
 mkdir -p /opt/web/assets
@@ -53,7 +53,8 @@ for file in $(assets index.html); do get "$file" "$file"; done
 for file in $(assets assets/*.js assets/*.css); do get "$file" "$file"; done
 # Port 8080 refuses two commands by name, so fail when upstream renames them.
 # It rejects these arguments before anything runs. Never send trigger_setup an
-# empty body: that starts the setup.
+# empty body: that starts the setup. With a fixed data folder it ignores its
+# arguments and starts too, so this server has none (NIGHTINGALE_DATA_PATH=).
 for check in 'add_plugin {}' 'trigger_setup {"cachePaths":1}'; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
     -d "${check#* }" "http://127.0.0.1:8081/api/cmd/${check%% *}")
@@ -234,7 +235,7 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 	}
 	# Commands that download and run code on request stay behind Home Assistant's
 	# login: add_plugin takes any GitHub address, and trigger_setup installs the
-	# tools into folders the request names, emptying one first.
+	# tools again.
 	@code path /api/cmd/add_plugin /api/cmd/trigger_setup
 	route {
 		respond @forged 415

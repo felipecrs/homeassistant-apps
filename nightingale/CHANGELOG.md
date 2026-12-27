@@ -1,3 +1,7 @@
+## 1.5.0-dev.20261227.1
+
+- Saving settings from two places at once can no longer [reset them to their defaults](https://github.com/felipecrs/nightingale/commit/20bc7ce), your library folder included.
+
 ## 1.5.0-dev.20261226.5
 
 - The microphone menus [no longer show a long ID code](https://github.com/felipecrs/nightingale/commit/3bdd268) for a saved microphone they can't list, such as over plain HTTP. They say **Saved microphone (not available here)**.
